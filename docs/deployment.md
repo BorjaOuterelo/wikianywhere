@@ -47,8 +47,8 @@ docker compose run --rm wikianywhere doctor
 
 ## 3. Choose a public address
 
-Both options need no open port on your router. Don't publish port 8765 yourself: it
-speaks plain HTTP.
+The two tunnels need no open port on your router. If your NAS already serves other sites, its
+own reverse proxy is simpler. Don't publish port 8765 yourself: it speaks plain HTTP.
 
 ### Tailscale Funnel: no domain needed
 
@@ -76,7 +76,21 @@ bot challenge in front of this hostname, because Claude can't pass them.
 ### Your own reverse proxy
 
 Forward to `127.0.0.1:8765`, end HTTPS at the proxy and keep the original `Host`
-header. wikianywhere refuses requests for other hosts.
+header. wikianywhere refuses requests for other hosts. Your router must send port 443 to the
+proxy.
+
+On a Synology NAS with DSM 7:
+
+1. Point a name such as `wiki.example.com` at your home address, and set
+   `WIKIANYWHERE_PUBLIC_URL` to `https://wiki.example.com`.
+2. In Control Panel → Login Portal → Advanced → Reverse Proxy, create a rule from HTTPS,
+   `wiki.example.com`, port 443, to HTTP, `localhost`, port 8765.
+3. In Control Panel → Security → Certificate, add a Let's Encrypt certificate for the name.
+   This needs port 80 to reach the NAS. Then open Settings and choose it for the new rule.
+
+The rule works as soon as you save it. To test at home first, create an access control profile
+that allows only your home network, and choose it in the rule. claude.ai can't connect until
+you remove it, because it calls from Anthropic's servers.
 
 ### Check it
 
@@ -90,7 +104,8 @@ curl -o /dev/null -w '%{http_code}\n' -X POST https://YOUR-ADDRESS/mcp   # 401
 ## 4. Connect Claude
 
 **claude.ai, Desktop and phone.** On claude.ai, open Settings → Connectors → Add custom
-connector, and enter `https://YOUR-ADDRESS/mcp`. A page from your server asks for your
+connector, and enter `https://YOUR-ADDRESS/mcp`. Don't leave out `/mcp`: the sign-in would
+work, but Claude wouldn't find the wiki. A page from your server asks for your
 password and whether this app may change notes. The connector then works in every app
 where you use the same account. Your plan must allow custom connectors.
 

@@ -1,0 +1,9 @@
+wikiport
+Copyright (c) 2026 Borja Outerelo and wikiport contributors
+
+This product includes claude-obsidian (https://github.com/AgriciDaniel/claude-obsidian),
+Copyright (c) 2026 AgriciDaniel (AI Marketing Hub), used under the MIT License.
+The skills in src/wikiport/skills are adapted from that project.
+
+wikiport is an independent project. It is not affiliated with or endorsed by
+Anthropic, Obsidian or the claude-obsidian project.

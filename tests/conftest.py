@@ -26,3 +26,8 @@ def vault(seed_vault: Path, tmp_path: Path) -> Path:
 @pytest.fixture
 def core(vault: Path) -> Core:
     return Core(vault)
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"

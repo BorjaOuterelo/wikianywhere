@@ -130,7 +130,7 @@ class ChangeRequest(_Model):
         return self
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class FileSummary:
     """What a change does to one file."""
 
@@ -140,7 +140,7 @@ class FileSummary:
     removed: int
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Preview:
     """The result of validating a change. Only a ready preview can be applied."""
 
@@ -150,7 +150,7 @@ class Preview:
     problems: list[str]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Receipt:
     """Proof of an applied change."""
 

@@ -77,6 +77,10 @@ class Core:
         """Report whether the vault is ready to use."""
         return self._cli("doctor", "--vault", str(self.vault))
 
+    def mode(self) -> str:
+        """Return how the vault organizes its pages, such as `generic` or `para`."""
+        return str(self._cli("mode", "get", "--vault", str(self.vault))["mode"])
+
     def lint(self) -> dict[str, Any]:
         """Run the deterministic, read-only health check."""
         return self._cli("lint", "--vault", str(self.vault))

@@ -11,7 +11,7 @@ from wikiport.core import Core
 DEFAULT_LIMIT = 5
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Passage:
     """A ranked piece of one wiki page."""
 

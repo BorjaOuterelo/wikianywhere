@@ -24,7 +24,9 @@ problems.
 | `src/wikiport/` | The server. [The design](docs/design.md) explains each module |
 | `src/wikiport/skills/` | Skills served over MCP |
 | `tests/` | Tests, laid out like the source |
+| `evals/` | Upstream's scenarios, run with a real Claude by `make eval` |
 | `vendor/claude-obsidian/` | The core, pinned and [never edited](docs/upgrading-the-core.md) |
+| `docs/conformance.md` | How we stay [true to claude-obsidian](docs/conformance.md) |
 | `plugin/` | The Claude Code plugin |
 | `deploy/` | Files that `compose.yaml` uses |
 

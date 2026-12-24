@@ -110,6 +110,7 @@ There is no tool that deletes a file or runs a command.
 - [Deployment](docs/deployment.md): NAS, tunnels, Obsidian sync, backups, upgrades
 - [Configuration](docs/configuration.md): settings and commands
 - [Threat model](docs/threat-model.md): what is protected, and what isn't
+- [Conformance](docs/conformance.md): how remote use is held to the original
 - [Design](docs/design.md) and [decision records](docs/adr/README.md)
 - [Contributing](CONTRIBUTING.md)
 

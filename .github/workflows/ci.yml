@@ -59,6 +59,21 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest -n auto --cov
 
+  # The core we ship must pass its own project's tests in our environment.
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked
+      - run: make test-core
+
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -81,6 +96,11 @@ jobs:
           uv pip install --python wheel "$GITHUB_WORKSPACE"/dist/*.whl
           wheel/bin/wikiport init
           wheel/bin/wikiport doctor
+          for part in claude_obsidian config scripts templates; do
+            diff --recursive --exclude=__pycache__ \
+              "$GITHUB_WORKSPACE/vendor/claude-obsidian/$part" \
+              wheel/lib/python*/site-packages/wikiport/_core/"$part"
+          done
 
   image:
     runs-on: ubuntu-latest
@@ -111,7 +131,7 @@ jobs:
   # One name to require in branch protection, whatever the matrix contains.
   ci:
     if: always()
-    needs: [lint, test, package, image]
+    needs: [lint, test, core, package, image]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

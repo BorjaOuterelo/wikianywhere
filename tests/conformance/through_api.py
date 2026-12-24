@@ -117,7 +117,7 @@ class Api:
                 return again[1]
             with _copy(vault) as twin:
                 plan, error = _attempt(lambda: inspect(twin, bundle))
-                theirs = None
+                theirs: Any = None
                 if error is None:
                     known = approved_plan_sha256 is None or reviewed is not None
                     approval = plan["approval_sha256"] if known else approved_plan_sha256

@@ -1,4 +1,4 @@
-# wikiport design
+# wikianywhere design
 
 Status: accepted for 0.1.0 · 2026-12-24
 
@@ -11,7 +11,7 @@ It is a local plugin: its skills run Python commands on the machine that holds
 the vault. claude.ai and the Claude phone app can't reach that machine, and a
 computer at home is not always on.
 
-wikiport runs the same core on an always-on host, such as a NAS, and exposes it
+wikianywhere runs the same core on an always-on host, such as a NAS, and exposes it
 as one remote MCP server. Every Claude app uses the same tools, the same skills
 and the same write checks.
 
@@ -23,7 +23,7 @@ and the same write checks.
   create-only raw sources, recoverable writes.
 - Safe to expose to the internet by default.
 - Few calls per task. A question should take two or three tool calls.
-- Plain Markdown on your disk. Removing wikiport leaves a normal vault.
+- Plain Markdown on your disk. Removing wikianywhere leaves a normal vault.
 
 ## Non-goals
 
@@ -36,7 +36,7 @@ and the same write checks.
 
 ```text
 claude.ai · phone · Desktop ─┐  HTTPS (tunnel)
-Claude Code ─────────────────┴─► wikiport ─► claude-obsidian core ─► vault/
+Claude Code ─────────────────┴─► wikianywhere ─► claude-obsidian core ─► vault/
                                  │ OAuth       (subprocess)           ▲
                                  │ tools                              │ Syncthing
                                  └ skills                  Obsidian on your PC
@@ -52,7 +52,7 @@ Claude Code ─────────────────┴─► wikipor
 | `auth` | OAuth login for one owner, plus static tokens |
 | `server` | Define the MCP tools and attach the skills |
 | `app` | Assemble the HTTP application |
-| `cli` | The `wikiport` command |
+| `cli` | The `wikianywhere` command |
 
 ## Tools
 
@@ -80,7 +80,7 @@ files wastes context. `preview_change` therefore accepts:
 - source and claim records without IDs, hashes or timestamps, which the server
   fills in and merges into the ledgers.
 
-The core still validates the finished bundle. wikiport adds convenience, never
+The core still validates the finished bundle. wikianywhere adds convenience, never
 an exception to the core's rules.
 
 ### Kinds of change

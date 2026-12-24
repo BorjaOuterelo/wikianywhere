@@ -1,12 +1,12 @@
 ---
 name: deploy
-description: "Set up, check or upgrade a wikiport server on a NAS, a home server or any Docker host. Use for: deploy wikiport, install wikiport on my NAS, connect wikiport to claude.ai, wikiport is not working, upgrade wikiport."
+description: "Set up, check or upgrade a wikianywhere server on a NAS, a home server or any Docker host. Use for: deploy wikianywhere, install wikianywhere on my NAS, connect wikianywhere to claude.ai, wikianywhere is not working, upgrade wikianywhere."
 ---
 
-# Deploy wikiport
+# Deploy wikianywhere
 
-Help the user run wikiport on a machine that stays on, then connect Claude to it.
-The full guide is https://github.com/BorjaOuterelo/wikiport/blob/main/docs/deployment.md.
+Help the user run wikianywhere on a machine that stays on, then connect Claude to it.
+The full guide is https://github.com/BorjaOuterelo/wikianywhere/blob/main/docs/deployment.md.
 Read it before the first command.
 
 ## Rules
@@ -24,11 +24,11 @@ Read it before the first command.
 ## Steps
 
 1. Get the release and copy `.env.example` to `.env`.
-2. Set `VAULT_PATH`, `PUID`, `PGID` and `WIKIPORT_PUBLIC_URL`. `PUID` and `PGID`
+2. Set `VAULT_PATH`, `PUID`, `PGID` and `WIKIANYWHERE_PUBLIC_URL`. `PUID` and `PGID`
    must own the vault folder.
-3. The user runs `docker compose run --rm wikiport hash-password` and puts the
+3. The user runs `docker compose run --rm wikianywhere hash-password` and puts the
    result in `.env`.
-4. Run `docker compose run --rm wikiport init`, then `doctor` the same way.
+4. Run `docker compose run --rm wikianywhere init`, then `doctor` the same way.
 5. Start it with the chosen profile, such as
    `docker compose --profile tailscale up -d`.
 6. Check that `https://ADDRESS/healthz` answers from outside the home network and
@@ -38,8 +38,8 @@ Read it before the first command.
 
 ## When something fails
 
-Start with `docker compose logs wikiport` and `doctor`.
+Start with `docker compose logs wikianywhere` and `doctor`.
 
-- 421 on `/mcp`: the address in the browser differs from `WIKIPORT_PUBLIC_URL`.
+- 421 on `/mcp`: the address in the browser differs from `WIKIANYWHERE_PUBLIC_URL`.
 - Permission denied: `PUID` and `PGID` don't own the vault.
 - 429 at sign-in: wait five minutes after five wrong passwords.

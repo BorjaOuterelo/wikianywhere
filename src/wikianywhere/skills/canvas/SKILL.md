@@ -65,4 +65,4 @@ the board doesn't exist, say so and offer to create it.
 4. Call `apply_change` with the `approval_sha256`. Report the board, the node IDs
    and where they are.
 
-wikiport can't delete or rename a board. The user does that in Obsidian.
+wikianywhere can't delete or rename a board. The user does that in Obsidian.

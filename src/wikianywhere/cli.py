@@ -1,4 +1,4 @@
-"""The `wikiport` command."""
+"""The `wikianywhere` command."""
 
 import argparse
 import getpass
@@ -9,14 +9,14 @@ from contextlib import closing
 
 import uvicorn
 
-from wikiport import __version__
-from wikiport.app import build_app
-from wikiport.auth.passwords import hash_password
-from wikiport.auth.store import AuthStore, hash_token
-from wikiport.config import ConfigError, Settings
-from wikiport.core import Core, CoreError
-from wikiport.server import build_server
-from wikiport.vault import Vault
+from wikianywhere import __version__
+from wikianywhere.app import build_app
+from wikianywhere.auth.passwords import hash_password
+from wikianywhere.auth.store import AuthStore, hash_token
+from wikianywhere.config import ConfigError, Settings
+from wikianywhere.core import Core, CoreError
+from wikianywhere.server import build_server
+from wikianywhere.vault import Vault
 
 MIN_PASSWORD_LENGTH = 12
 
@@ -31,15 +31,15 @@ def main(arguments: Sequence[str] | None = None) -> int:
     try:
         return command()
     except (CommandError, ConfigError, CoreError) as error:
-        print(f"wikiport: {error}", file=sys.stderr)
+        print(f"wikianywhere: {error}", file=sys.stderr)
         return 1
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="wikiport",
+        prog="wikianywhere",
         description="Serve your Obsidian LLM wiki to every Claude app.",
-        epilog="Settings come from WIKIPORT_* environment variables. See docs/configuration.md.",
+        epilog="Set it up with WIKIANYWHERE_* environment variables. See docs/configuration.md.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(required=True, metavar="COMMAND")
@@ -60,7 +60,7 @@ def _serve() -> int:
     settings = Settings.from_environment()
     settings.require_credentials()
     _ready_core(settings)
-    print(f"wikiport {__version__}: add {settings.mcp_url} to Claude as a custom connector")
+    print(f"wikianywhere {__version__}: add {settings.mcp_url} to Claude as a custom connector")
     # Access logs would record login links, so they stay off.
     uvicorn.run(
         build_app(settings),
@@ -126,7 +126,7 @@ def _hash_password() -> int:
 def _create_token() -> int:
     token = secrets.token_urlsafe(32)
     print(f"Token: {token}")
-    print(f"WIKIPORT_TOKEN_HASH: {hash_token(token)}")
+    print(f"WIKIANYWHERE_TOKEN_HASH: {hash_token(token)}")
     return 0
 
 
@@ -139,7 +139,7 @@ def _disconnect_all() -> int:
 
 def _ready_core(settings: Settings) -> Core:
     if not (settings.vault / "wiki").is_dir():
-        raise CommandError(f"{settings.vault} is not a wiki yet: run `wikiport init` first")
+        raise CommandError(f"{settings.vault} is not a wiki yet: run `wikianywhere init` first")
     return Core(settings.vault)
 
 

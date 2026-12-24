@@ -13,13 +13,13 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from wikiport.auth.login import LoginPage
-from wikiport.auth.provider import READ, SCOPES, OwnerProvider
-from wikiport.auth.store import AuthStore
-from wikiport.config import Settings
-from wikiport.core import Core
-from wikiport.server import build_server
-from wikiport.vault import Vault
+from wikianywhere.auth.login import LoginPage
+from wikianywhere.auth.provider import READ, SCOPES, OwnerProvider
+from wikianywhere.auth.store import AuthStore
+from wikianywhere.config import Settings
+from wikianywhere.core import Core
+from wikianywhere.server import build_server
+from wikianywhere.vault import Vault
 
 MAX_PUBLIC_BODY = 64 * 1024
 

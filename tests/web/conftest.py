@@ -10,10 +10,10 @@ import httpx2
 import pytest
 import uvicorn
 
-from wikiport.app import build_app
-from wikiport.auth.passwords import hash_password
-from wikiport.auth.store import hash_token
-from wikiport.config import Settings
+from wikianywhere.app import build_app
+from wikianywhere.auth.passwords import hash_password
+from wikianywhere.auth.store import hash_token
+from wikianywhere.config import Settings
 
 PASSWORD = "correct horse battery staple"
 TOKEN = "static-token-for-tests"
@@ -36,7 +36,7 @@ def app(vault: Path, tmp_path: Path, password_hash: str) -> Iterator[Running]:
     socket = config.bind_socket()
     port = socket.getsockname()[1]
     settings = replace(
-        Settings.from_environment({"WIKIPORT_PORT": str(port)}),
+        Settings.from_environment({"WIKIANYWHERE_PORT": str(port)}),
         vault=vault,
         state_dir=tmp_path / "state",
         password_hash=password_hash,

@@ -1,6 +1,6 @@
 import pytest
 
-from wikiport.auth.passwords import PasswordHashError, hash_password, verify_password
+from wikianywhere.auth.passwords import PasswordHashError, hash_password, verify_password
 
 
 def test_the_right_password_matches() -> None:

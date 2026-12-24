@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from wikiport.core import Core
+from wikianywhere.core import Core
 
 
 @pytest.fixture(scope="session")

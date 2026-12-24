@@ -20,7 +20,7 @@ from mcp.server.auth.provider import (
 )
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
-from wikiport.auth.store import AuthStore, StoredToken, TokenKind, hash_token
+from wikianywhere.auth.store import AuthStore, StoredToken, TokenKind, hash_token
 
 READ = "wiki:read"
 WRITE = "wiki:write"

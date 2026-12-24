@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from wikiport.changes import (
+from wikianywhere.changes import (
     ChangeError,
     ChangeRequest,
     Changes,
@@ -17,8 +17,8 @@ from wikiport.changes import (
     LogEntry,
     SourceInput,
 )
-from wikiport.core import Core, VaultChangedError
-from wikiport.vault import Vault
+from wikianywhere.core import Core, VaultChangedError
+from wikianywhere.vault import Vault
 
 PAGE = "wiki/concepts/Tea.md"
 RAW = ".raw/tea-notes.md"

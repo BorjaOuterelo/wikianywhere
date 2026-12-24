@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from wikiport.cli import main
-from wikiport.config import _KNOWN, PREFIX
-from wikiport.server import TOOL_NAMES
+from wikianywhere.cli import main
+from wikianywhere.config import _KNOWN, PREFIX
+from wikianywhere.server import TOOL_NAMES
 
 ROOT = Path(__file__).parents[1]
 PAGES = [
@@ -26,7 +26,9 @@ def test_local_links_lead_somewhere(page: Path) -> None:
 
 
 def test_every_setting_is_documented() -> None:
-    documented = set(re.findall(r"`(WIKIPORT_\w+)`", (ROOT / "docs/configuration.md").read_text()))
+    documented = set(
+        re.findall(r"`(WIKIANYWHERE_\w+)`", (ROOT / "docs/configuration.md").read_text())
+    )
 
     assert documented == {PREFIX + name for name in _KNOWN}
 
@@ -51,4 +53,4 @@ def test_the_example_settings_match_compose() -> None:
     used = set(re.findall(r"\$\{(\w+)", (ROOT / "compose.yaml").read_text()))
     offered = set(re.findall(r"^(\w+)=", (ROOT / ".env.example").read_text(), re.MULTILINE))
 
-    assert used - {"WIKIPORT_VERSION"} == offered
+    assert used - {"WIKIANYWHERE_VERSION"} == offered

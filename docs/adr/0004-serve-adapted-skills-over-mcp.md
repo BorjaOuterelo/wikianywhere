@@ -9,7 +9,7 @@ no shell on the server, so the text can't be served unchanged.
 
 ## Decision
 
-Maintain adapted copies whose steps call wikiport's tools. Record the hash of
+Maintain adapted copies whose steps call wikianywhere's tools. Record the hash of
 each upstream original and fail the tests when it changes.
 
 ## Consequences

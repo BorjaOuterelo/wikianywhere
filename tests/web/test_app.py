@@ -13,7 +13,7 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
 from tests.web.conftest import PASSWORD, TOKEN, Running
-from wikiport.server import TOOL_NAMES
+from wikianywhere.server import TOOL_NAMES
 
 CALLBACK = "https://claude.ai/api/mcp/auth_callback"
 VERIFIER = "a" * 64

@@ -2,27 +2,27 @@
 
 Settings are environment variables. With Docker Compose, put them in `.env`; the
 [example file](../.env.example) explains the ones that Compose adds. An unknown
-`WIKIPORT_` variable stops the server, so a typo can't go unnoticed.
+`WIKIANYWHERE_` variable stops the server, so a typo can't go unnoticed.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `WIKIPORT_VAULT` | `vault` | The vault folder. `/vault` in the container |
-| `WIKIPORT_STATE_DIR` | `state` | Sign-ins, outside the vault. `/state` in the container |
-| `WIKIPORT_PUBLIC_URL` | `http://127.0.0.1:PORT` | The address people use, without `/mcp`. Must be `https://` unless it is this machine |
-| `WIKIPORT_PASSWORD_HASH` | | Output of `hash-password` |
-| `WIKIPORT_PASSWORD_HASH_FILE` | | A file with that hash, such as a Docker secret |
-| `WIKIPORT_TOKEN_HASH` | | Output of `create-token`, for apps without a browser |
-| `WIKIPORT_TOKEN_HASH_FILE` | | A file with that hash |
-| `WIKIPORT_FOLDERS` | `wiki,inbox,.raw` | Top-level folders Claude may use. Must include `wiki` |
-| `WIKIPORT_ALLOWED_REDIRECTS` | | Extra OAuth return addresses, separated by commas. Claude's are built in |
-| `WIKIPORT_HOST` | `127.0.0.1` | The address to listen on. `0.0.0.0` in the container |
-| `WIKIPORT_PORT` | `8765` | The port to listen on |
+| `WIKIANYWHERE_VAULT` | `vault` | The vault folder. `/vault` in the container |
+| `WIKIANYWHERE_STATE_DIR` | `state` | Sign-ins, outside the vault. `/state` in the container |
+| `WIKIANYWHERE_PUBLIC_URL` | `http://127.0.0.1:PORT` | The address people use, without `/mcp`. Must be `https://` unless it is this machine |
+| `WIKIANYWHERE_PASSWORD_HASH` | | Output of `hash-password` |
+| `WIKIANYWHERE_PASSWORD_HASH_FILE` | | A file with that hash, such as a Docker secret |
+| `WIKIANYWHERE_TOKEN_HASH` | | Output of `create-token`, for apps without a browser |
+| `WIKIANYWHERE_TOKEN_HASH_FILE` | | A file with that hash |
+| `WIKIANYWHERE_FOLDERS` | `wiki,inbox,.raw` | Top-level folders Claude may use. Must include `wiki` |
+| `WIKIANYWHERE_ALLOWED_REDIRECTS` | | Extra OAuth return addresses, separated by commas. Claude's are built in |
+| `WIKIANYWHERE_HOST` | `127.0.0.1` | The address to listen on. `0.0.0.0` in the container |
+| `WIKIANYWHERE_PORT` | `8765` | The port to listen on |
 
 `serve` needs a password hash or a token hash. There is no way to turn sign-in off.
 
 ## Commands
 
-With Docker, write `docker compose run --rm wikiport COMMAND`.
+With Docker, write `docker compose run --rm wikianywhere COMMAND`.
 
 | Command | Purpose |
 | --- | --- |

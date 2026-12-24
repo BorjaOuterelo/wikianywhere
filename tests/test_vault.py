@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from wikiport.vault import Vault, VaultPathError
+from wikianywhere.vault import Vault, VaultPathError
 
 
 @pytest.fixture

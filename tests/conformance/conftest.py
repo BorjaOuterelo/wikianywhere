@@ -1,4 +1,4 @@
-"""Hold wikiport to claude-obsidian's own fixtures, evaluators and rules."""
+"""Hold wikianywhere to claude-obsidian's own fixtures, evaluators and rules."""
 
 import importlib
 import importlib.util
@@ -12,9 +12,9 @@ from types import ModuleType
 import pytest
 from mcp import Client
 
-from wikiport.core import Core
-from wikiport.server import build_server
-from wikiport.vault import Vault
+from wikianywhere.core import Core
+from wikianywhere.server import build_server
+from wikianywhere.vault import Vault
 
 UPSTREAM = Path(__file__).parents[2] / "vendor/claude-obsidian"
 FIXTURES = UPSTREAM / "tests/fixtures"

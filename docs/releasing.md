@@ -20,7 +20,7 @@ Close and reopen the release pull request to start them.
 
 - In the repository's Actions settings, allow workflows to create pull requests.
 - On PyPI, add a [trusted publisher](https://docs.pypi.org/trusted-publishers/) for the project
-  `wikiport`, the workflow `release.yml` and the environment `pypi`. Then set the repository
+  `wikianywhere`, the workflow `release.yml` and the environment `pypi`. Then set the repository
   variable `PUBLISH_TO_PYPI` to `true`. Until then, that step is skipped.
 - Turn on private vulnerability reporting.
 - Protect `main`: require the checks named `ci` and `title`, and allow only squash merges.

@@ -8,8 +8,8 @@ so that nobody builds something we can't merge.
 You need Git, make and [uv](https://docs.astral.sh/uv/).
 
 ```sh
-git clone https://github.com/BorjaOuterelo/wikiport
-cd wikiport
+git clone https://github.com/BorjaOuterelo/wikianywhere
+cd wikianywhere
 make setup
 make check
 ```
@@ -21,8 +21,8 @@ problems.
 
 | Path | Contents |
 | --- | --- |
-| `src/wikiport/` | The server. [The design](docs/design.md) explains each module |
-| `src/wikiport/skills/` | Skills served over MCP |
+| `src/wikianywhere/` | The server. [The design](docs/design.md) explains each module |
+| `src/wikianywhere/skills/` | Skills served over MCP |
 | `tests/` | Tests, laid out like the source |
 | `evals/` | Upstream's scenarios, run with a real Claude by `make eval` |
 | `vendor/claude-obsidian/` | The core, pinned and [never edited](docs/upgrading-the-core.md) |
@@ -43,7 +43,7 @@ problems.
 - Write for a reader who isn't a native English speaker: short sentences and plain words.
 - Code written with AI help is welcome. You are responsible for it, so read it first.
 
-wikiport stays small on purpose. New tools need a strong reason, because every tool costs
+wikianywhere stays small on purpose. New tools need a strong reason, because every tool costs
 context in every chat.
 
 By contributing you agree to the [MIT license](LICENSE) and the

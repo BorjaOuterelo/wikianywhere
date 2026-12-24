@@ -25,4 +25,4 @@ For the findings the user chose:
 3. Call `preview_change`, show the changed files, then call `apply_change`.
 4. Call `lint_wiki` again and compare the results.
 
-wikiport can't delete pages. Suggest that the user deletes one in Obsidian.
+wikianywhere can't delete pages. Suggest that the user deletes one in Obsidian.

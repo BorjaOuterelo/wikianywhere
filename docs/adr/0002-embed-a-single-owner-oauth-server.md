@@ -12,7 +12,7 @@ more to deploy, patch and get wrong.
 ## Decision
 
 Use the SDK's embedded authorization server for the protocol: discovery, client
-registration, PKCE and token endpoints. wikiport adds storage and one consent
+registration, PKCE and token endpoints. wikianywhere adds storage and one consent
 page protected by the owner's password. A static bearer token is available for
 clients that can't open a browser.
 

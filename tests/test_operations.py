@@ -8,9 +8,9 @@ from typing import Any
 import pytest
 from mcp import Client
 
-from wikiport.core import Core
-from wikiport.server import build_server
-from wikiport.vault import Vault
+from wikianywhere.core import Core
+from wikianywhere.server import build_server
+from wikianywhere.vault import Vault
 
 pytestmark = pytest.mark.anyio
 

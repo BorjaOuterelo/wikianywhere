@@ -1,4 +1,4 @@
-"""Stand-ins for upstream's functions that do the same work through wikiport's tools.
+"""Stand-ins for upstream's functions that do the same work through wikianywhere's tools.
 
 Each one also runs upstream's original on a copy of the vault. If the two disagree about
 accepting a request, or leave different files behind, it raises `DisagreementError`. So a passing
@@ -25,9 +25,9 @@ import anyio
 from mcp import Client
 
 from tests.conformance.conftest import package
-from wikiport.core import Core
-from wikiport.server import build_server
-from wikiport.vault import Vault
+from wikianywhere.core import Core
+from wikianywhere.server import build_server
+from wikianywhere.vault import Vault
 
 LOG = "wiki/log.md"
 # The API has no "generic" operation. "markdown" has the same scope: anything in wiki/.
@@ -41,7 +41,7 @@ class NotExpressibleError(Exception):
 
 
 class DisagreementError(AssertionError):
-    """wikiport and claude-obsidian gave different outcomes."""
+    """wikianywhere and claude-obsidian gave different outcomes."""
 
 
 class RefusedError(Exception):
@@ -49,7 +49,7 @@ class RefusedError(Exception):
 
 
 class Api:
-    """wikiport's tools, called from upstream's synchronous tests."""
+    """wikianywhere's tools, called from upstream's synchronous tests."""
 
     def __init__(self) -> None:
         """Start with no servers and no calls."""
@@ -136,7 +136,7 @@ class Api:
                             lambda: original(vault, bundle, approved_plan_sha256=reviewed[1])
                         )
                     if error is None:
-                        raise DisagreementError(f"only wikiport refused: {refusal}") from refusal
+                        raise DisagreementError(f"only our tools refused: {refusal}") from refusal
                     raise error from refusal
                 if error is not None:
                     raise DisagreementError(f"only claude-obsidian refused: {error}")
@@ -161,11 +161,11 @@ class Api:
             preview = self.call(vault, "preview_change", change=_change(vault, _loaded(bundle)))
         except RefusedError as refusal:
             if accepted:
-                raise DisagreementError(f"only wikiport refused: {refusal}") from refusal
+                raise DisagreementError(f"only our tools refused: {refusal}") from refusal
             _same_code(str(refusal), error)
             return None
         if preview["ready"] != accepted:
-            raise DisagreementError(f"wikiport: {preview}; claude-obsidian: {error or 'accepted'}")
+            raise DisagreementError(f"our tools: {preview}; claude-obsidian: {error or 'accepted'}")
         return preview
 
     # Other tools
@@ -222,7 +222,7 @@ class Api:
                     ours = self.call(vault, "suggest_path", kind=kind, title=name)["result"]
                 except RefusedError as refusal:
                     if error is None:
-                        raise DisagreementError(f"only wikiport refused: {refusal}") from refusal
+                        raise DisagreementError(f"only our tools refused: {refusal}") from refusal
                     raise error from refusal
             if error is not None:
                 raise DisagreementError(f"only claude-obsidian refused: {error}")
@@ -250,7 +250,7 @@ class Api:
                 except RefusedError as refusal:
                     _same(_files(vault), before)
                     if error is None:
-                        raise DisagreementError(f"only wikiport refused: {refusal}") from refusal
+                        raise DisagreementError(f"only our tools refused: {refusal}") from refusal
                     raise error from refusal
                 if error is not None:
                     raise DisagreementError(f"only claude-obsidian refused: {error}")
@@ -320,7 +320,7 @@ class Api:
                     )["result"]
             except RefusedError as refusal:
                 if theirs.returncode == 0:
-                    raise DisagreementError(f"only wikiport refused: {refusal}") from refusal
+                    raise DisagreementError(f"only our tools refused: {refusal}") from refusal
                 return
         answer = theirs.stdout.strip()
         _same(ours, json.loads(answer)["mode"] if answer.startswith("{") else answer)
@@ -440,7 +440,7 @@ def _attempt(action: Callable[[], Any]) -> tuple[Any, BaseException | None]:
 
 
 def _same_code(refusal: str, error: BaseException | None) -> None:
-    """If wikiport passes on a code from the core, it must be the one upstream gives."""
+    """If wikianywhere passes on a code from the core, it must be the one upstream gives."""
     ours = re.search(r"\b([A-Z]+(?:_[A-Z]+)+): ", refusal)
     theirs = getattr(error, "code", None)
     if ours and theirs and ours[1] != theirs:
@@ -452,7 +452,7 @@ def _same(ours: object, theirs: object) -> None:
         names = [name for name in {**ours, **theirs} if ours.get(name) != theirs.get(name)]
         ours, theirs = ({name: side.get(name) for name in names} for side in (ours, theirs))
     if ours != theirs:
-        raise DisagreementError(f"wikiport: {ours!r}; claude-obsidian: {theirs!r}")
+        raise DisagreementError(f"wikianywhere: {ours!r}; claude-obsidian: {theirs!r}")
 
 
 def _only_plain(options: dict[str, Any]) -> None:

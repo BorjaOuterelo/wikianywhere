@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "wikiport"
+name = "wikianywhere"
 version = "0.0.0" # x-release-please-version
 description = "Self-hosted remote MCP server for your Obsidian LLM wiki, built on claude-obsidian"
 readme = "README.md"
@@ -26,12 +26,12 @@ classifiers = [
 dependencies = ["mcp[skills]>=2.4.1,<3", "uvicorn>=0.35"]
 
 [project.scripts]
-wikiport = "wikiport.cli:main"
+wikianywhere = "wikianywhere.cli:main"
 
 [project.urls]
-Repository = "https://github.com/BorjaOuterelo/wikiport"
-Issues = "https://github.com/BorjaOuterelo/wikiport/issues"
-Changelog = "https://github.com/BorjaOuterelo/wikiport/blob/main/CHANGELOG.md"
+Repository = "https://github.com/BorjaOuterelo/wikianywhere"
+Issues = "https://github.com/BorjaOuterelo/wikianywhere/issues"
+Changelog = "https://github.com/BorjaOuterelo/wikianywhere/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -45,14 +45,14 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/wikiport"]
+packages = ["src/wikianywhere"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"vendor/claude-obsidian/claude_obsidian" = "wikiport/_core/claude_obsidian"
-"vendor/claude-obsidian/scripts" = "wikiport/_core/scripts"
-"vendor/claude-obsidian/config" = "wikiport/_core/config"
-"vendor/claude-obsidian/templates" = "wikiport/_core/templates"
-"vendor/claude-obsidian/LICENSE" = "wikiport/_core/LICENSE"
+"vendor/claude-obsidian/claude_obsidian" = "wikianywhere/_core/claude_obsidian"
+"vendor/claude-obsidian/scripts" = "wikianywhere/_core/scripts"
+"vendor/claude-obsidian/config" = "wikianywhere/_core/config"
+"vendor/claude-obsidian/templates" = "wikianywhere/_core/templates"
+"vendor/claude-obsidian/LICENSE" = "wikianywhere/_core/LICENSE"
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -90,7 +90,7 @@ filterwarnings = ["error"]
 
 [tool.coverage.run]
 branch = true
-source = ["wikiport"]
+source = ["wikianywhere"]
 
 [tool.coverage.report]
 fail_under = 90

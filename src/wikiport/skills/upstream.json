@@ -2,9 +2,22 @@
   "project": "https://github.com/AgriciDaniel/claude-obsidian",
   "version": "3.1.1",
   "skills": {
-    "save": "fa04135f04da7e74a22c5f5444c038c1a4ffc85eca0517fcd52079c9bd53b0c5",
-    "wiki-ingest": "fd09a1f387740fc38fcff8d4c73f56b017a6ed3bed17a394dfe06c315e41f46c",
-    "wiki-lint": "9140db077b40082caab8c11c0b08ba522df20b6cb31ebaf5340af7a12e376859",
-    "wiki-query": "9e4b0cebfc70b045e212004345848686f5152a545e6149c7133f536d2744a97b"
+    "autoresearch": "378a384b3a1df8c1dee929f6768c76268d930693d484f876375576a997335a7f",
+    "canvas": "1ca6b1e917b529361120d035c72ff6713b9de87dc657e88527df49146979311e",
+    "defuddle": "d98685bc8ab6b568ab515d8fb1a31fc9f985bf30f4d2a8026d59016433e750ed",
+    "obsidian-bases": "ff459d0896e87c23aaa7cd06d3ad3410aface6ea77d5ad0d24213712207bb92d",
+    "obsidian-markdown": "49540587616630a56ebd8c57647f0efb4984017d7635feb8805b1fda813c0ab2",
+    "save": "a194b369f02d5641c3812f895058737218b3008fc47ce1aa6398c327af79e91e",
+    "think": "e22bd44e85c53f6af930c6611be0f61de606efb3bac2aaab482544a2fa6c95e1",
+    "wiki": "5844974be6822fd7e6c10b2a61ba3d3c136453b490cc7b2a6f25dba6df8437d9",
+    "wiki-fold": "2a03e7304746865b2d3a3cfecf0f898ebcb54c61fd6a89786120500cd87bc879",
+    "wiki-ingest": "bc5957cffcb2e52146a4665302736768a19882eec84133a14457d5dcb23a0e9d",
+    "wiki-lint": "a2c6e9e2de86b6d28050a006e58c85061fbd41248db6dc1fa04403feb643ccb0",
+    "wiki-mode": "0f0b909ecb041396413513104055292d8205376b6300b0b9eaa1df7e1d516eb7",
+    "wiki-query": "e6bb55e8a9aa2dc649cb2694036b589c4eeccf205332ed3cbe6f30e49f2df900"
+  },
+  "built_in": {
+    "wiki-cli": "Reads the vault through the Obsidian desktop app. The read tools do this without it.",
+    "wiki-retrieve": "Builds and checks the search index. search_wiki does both before every search."
   }
 }

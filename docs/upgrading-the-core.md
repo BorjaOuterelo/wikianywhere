@@ -13,8 +13,8 @@ belong [upstream](https://github.com/AgriciDaniel/claude-obsidian).
 2. Run `make check` and `make test-core`. A changed command, format or rule fails there.
 3. If `test_adapted_skills_match_the_upstream_version_they_were_reviewed_against` fails,
    compare the upstream skill with ours in `src/wikiport/skills/`. Bring over changes to the
-   method, but not steps that need a shell. Then update the hash and version in
-   `upstream.json`.
+   method, but not steps that need a shell. The hash covers the skill's
+   whole folder: copy the new one from the failed test into `upstream.json`, with the version.
 4. Run `make eval` and read the answers.
 5. Commit it as `build(core): upgrade claude-obsidian to vX.Y.Z`. Use `feat` or `fix`
    instead if users will notice.

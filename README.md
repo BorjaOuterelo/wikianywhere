@@ -32,9 +32,9 @@ Karpathy's [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c115
 Claude reads your sources and keeps a linked, sourced wiki for you.
 
 > [!WARNING]
-> wikianywhere is new. It is tested against the real core, and Claude Code has signed in and used it
-> to save and find notes. The container runs on a Synology NAS. The tunnels and claude.ai
-> itself have not been tried yet. Keep a backup, and please
+> wikianywhere is new. It is tested against the real core, and both claude.ai and Claude Code have
+> signed in, saved notes and found them again on a Synology NAS, behind the NAS's own reverse
+> proxy. The phone app and the two tunnels have not been tried yet. Keep a backup, and please
 > [report what you find](https://github.com/BorjaOuterelo/wikianywhere/issues).
 
 ## How it works
@@ -139,7 +139,7 @@ Pick the tool that fits. These are good projects with different goals:
 | | wikianywhere | [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian) on its own | [vault-cortex](https://github.com/aliasunder/vault-cortex) | [obsidian-web-mcp](https://github.com/jimprosser/obsidian-web-mcp) |
 | --- | --- | --- | --- | --- |
 | Made for | An LLM wiki, anywhere | An LLM wiki on your computer | Any Obsidian vault, anywhere | Any Obsidian vault, anywhere |
-| claude.ai and phone | Yes, but not tried yet | No | Yes | Yes |
+| claude.ai and phone | Yes (phone not tried yet) | No | Yes | Yes |
 | Ingests sources into linked, sourced notes | Yes | Yes | Not its goal | Not its goal |
 | Search by meaning | No, by words | Optional | Yes | Optional |
 

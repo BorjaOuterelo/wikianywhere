@@ -55,6 +55,10 @@ class AuthStore:
         self._database = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
         self._database.executescript(_SCHEMA)
 
+    def close(self) -> None:
+        """Close the database."""
+        self._database.close()
+
     def save_client(self, client_id: str, metadata: str, now: float) -> None:
         """Store a registration."""
         self._database.execute(

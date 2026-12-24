@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -41,9 +43,15 @@ def state(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def provider(state: Path, clock: Clock) -> OwnerProvider:
+def store(state: Path) -> Iterator[AuthStore]:
+    with closing(AuthStore(state)) as opened:
+        yield opened
+
+
+@pytest.fixture
+def provider(store: AuthStore, clock: Clock) -> OwnerProvider:
     return OwnerProvider(
-        AuthStore(state),
+        store,
         login_url="https://wiki.example.com/login",
         resource=RESOURCE,
         static_token_hash=hash_token("static-token"),
@@ -268,12 +276,14 @@ async def test_sign_ins_survive_a_restart(
     provider: OwnerProvider, state: Path, clock: Clock
 ) -> None:
     tokens = await sign_in(provider)
-    restarted = OwnerProvider(
-        AuthStore(state), login_url="https://x/login", resource=RESOURCE, clock=clock
-    )
 
-    assert await restarted.load_access_token(tokens.access_token) is not None
-    assert await restarted.get_client("claude") is not None
+    with closing(AuthStore(state)) as reopened:
+        restarted = OwnerProvider(
+            reopened, login_url="https://x/login", resource=RESOURCE, clock=clock
+        )
+
+        assert await restarted.load_access_token(tokens.access_token) is not None
+        assert await restarted.get_client("claude") is not None
 
 
 @pytest.mark.anyio
@@ -316,10 +326,10 @@ async def test_claude_apps_can_register(provider: OwnerProvider, redirect: str) 
 
 
 @pytest.mark.anyio
-async def test_the_owner_can_allow_another_client(state: Path) -> None:
+async def test_the_owner_can_allow_another_client(store: AuthStore) -> None:
     other = "https://chat.example.org/callback"
     provider = OwnerProvider(
-        AuthStore(state), login_url="https://x/login", resource=RESOURCE, extra_redirects=[other]
+        store, login_url="https://x/login", resource=RESOURCE, extra_redirects=[other]
     )
 
     await provider.register_client(client(redirect=other))

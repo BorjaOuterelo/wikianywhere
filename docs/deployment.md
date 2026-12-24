@@ -1,6 +1,6 @@
 # Deployment
 
-Run wikiport on a machine that stays on, give it a public HTTPS address, and connect
+Run wikianywhere on a machine that stays on, give it a public HTTPS address, and connect
 Claude to it. claude.ai connects from Anthropic's servers, so an address that only
 works at home is not enough for the web and phone apps.
 
@@ -8,41 +8,41 @@ works at home is not enough for the web and phone apps.
 
 You need Docker with Compose v2. On a Synology NAS that is Container Manager, on a
 QNAP it is Container Station. Models that can't run containers can still hold the vault
-while wikiport runs on another machine, but give wikiport a local copy through
+while wikianywhere runs on another machine, but give wikianywhere a local copy through
 Syncthing. File locks over a network share are not reliable.
 
 ```sh
-git clone --recurse-submodules --shallow-submodules https://github.com/BorjaOuterelo/wikiport
-cd wikiport
+git clone --recurse-submodules --shallow-submodules https://github.com/BorjaOuterelo/wikianywhere
+cd wikianywhere
 cp .env.example .env
 ```
 
 In `.env`, set:
 
 - `VAULT_PATH`: the vault folder, such as `/volume1/notes/brain`. Create it first.
-  Otherwise Docker creates it for the root user, and wikiport can't write to it.
+  Otherwise Docker creates it for the root user, and wikianywhere can't write to it.
 - `PUID` and `PGID`: the numbers that `id` prints for the user who owns that folder.
 
-wikiport creates files that only this user can read. If you also open the vault
+wikianywhere creates files that only this user can read. If you also open the vault
 through a network share, sign in to the share as the same user.
 
 **Existing vault?** Back it up first. `init` adds the wiki folders and some Obsidian
 settings, and stops if a file is already in the way. Claude can use only the folders
-in `WIKIPORT_FOLDERS`, so your other notes stay private.
+in `WIKIANYWHERE_FOLDERS`, so your other notes stay private.
 
 ## 2. Create the password and the wiki
 
 ```sh
 docker compose build
-docker compose run --rm wikiport hash-password
+docker compose run --rm wikianywhere hash-password
 ```
 
 Use a long password that you don't use elsewhere; this page will be on the internet.
-Put the hash in `WIKIPORT_PASSWORD_HASH` in `.env`. Then:
+Put the hash in `WIKIANYWHERE_PASSWORD_HASH` in `.env`. Then:
 
 ```sh
-docker compose run --rm wikiport init
-docker compose run --rm wikiport doctor
+docker compose run --rm wikianywhere init
+docker compose run --rm wikianywhere doctor
 ```
 
 ## 3. Choose a public address
@@ -56,7 +56,7 @@ speaks plain HTTP.
    MagicDNS and HTTPS certificates. Then open Access controls and choose
    [Add Funnel to policy](https://tailscale.com/kb/1223/funnel).
 2. Create an auth key and put it in `TS_AUTHKEY`.
-3. Set `WIKIPORT_PUBLIC_URL` to `https://wikiport.YOUR-TAILNET.ts.net`.
+3. Set `WIKIANYWHERE_PUBLIC_URL` to `https://wikianywhere.YOUR-TAILNET.ts.net`.
 4. Run `docker compose --profile tailscale up -d`.
 
 The first certificate can take a few minutes. The key is used once, so you can remove
@@ -65,9 +65,9 @@ it from `.env` afterwards.
 ### Cloudflare Tunnel: your own domain
 
 1. In Cloudflare's dashboard, create a tunnel. Add a public hostname, such as
-   `wiki.example.com`, with the service `http://wikiport:8765`.
+   `wiki.example.com`, with the service `http://wikianywhere:8765`.
 2. Put the tunnel's token in `TUNNEL_TOKEN`.
-3. Set `WIKIPORT_PUBLIC_URL` to `https://wiki.example.com`.
+3. Set `WIKIANYWHERE_PUBLIC_URL` to `https://wiki.example.com`.
 4. Run `docker compose --profile cloudflare up -d`.
 
 Cloudflare decrypts the traffic on its way through. Don't put Cloudflare Access or a
@@ -76,7 +76,7 @@ bot challenge in front of this hostname, because Claude can't pass them.
 ### Your own reverse proxy
 
 Forward to `127.0.0.1:8765`, end HTTPS at the proxy and keep the original `Host`
-header. wikiport refuses requests for other hosts.
+header. wikianywhere refuses requests for other hosts.
 
 ### Check it
 
@@ -125,8 +125,8 @@ the search index, out of the sync.
 To avoid conflicts, let the server do the writing under `wiki/`:
 
 - Read and browse freely, and write your own notes in `inbox/` or other folders.
-- Small edits in Obsidian are fine. wikiport notices them and never overwrites them.
-- In Claude Code, use the wikiport connection for writing instead of a local
+- Small edits in Obsidian are fine. wikianywhere notices them and never overwrites them.
+- In Claude Code, use the wikianywhere connection for writing instead of a local
   claude-obsidian on the synced copy. Two writers on two copies can create
   `sync-conflict` files.
 
@@ -138,24 +138,24 @@ it, connect Claude again.
 
 ## Upgrade
 
-Read the [release notes](https://github.com/BorjaOuterelo/wikiport/releases), then:
+Read the [release notes](https://github.com/BorjaOuterelo/wikianywhere/releases), then:
 
 ```sh
 git pull --recurse-submodules
 docker compose build
-docker compose run --rm wikiport doctor
+docker compose run --rm wikianywhere doctor
 docker compose --profile YOUR-PROFILE up -d
 ```
 
 ## Troubleshooting
 
-Start with `docker compose logs wikiport` and `docker compose run --rm wikiport doctor`.
+Start with `docker compose logs wikianywhere` and `docker compose run --rm wikianywhere doctor`.
 
 | Symptom | Likely cause |
 | --- | --- |
 | Permission denied on `/vault` | `PUID` and `PGID` don't own `VAULT_PATH` |
 | "not a wiki yet" | Run `init` |
-| `/mcp` answers 421 | `WIKIPORT_PUBLIC_URL` is not the address you use |
+| `/mcp` answers 421 | `WIKIANYWHERE_PUBLIC_URL` is not the address you use |
 | Claude can't connect, but `curl` at home works | The address doesn't work from the internet |
 | Sign-in says to wait | Five wrong passwords. Wait five minutes |
 | Claude can read but not write | It was connected as read-only. Disconnect and connect again |

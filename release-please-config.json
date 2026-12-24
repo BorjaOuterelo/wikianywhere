@@ -4,11 +4,11 @@
   "packages": {
     ".": {
       "release-type": "python",
-      "package-name": "wikiport",
+      "package-name": "wikianywhere",
       "include-component-in-tag": false,
       "extra-files": [
         { "type": "json", "path": "plugin/.claude-plugin/plugin.json", "jsonpath": "$.version" },
-        { "type": "toml", "path": "uv.lock", "jsonpath": "$.package[?(@.name.value=='wikiport')].version" }
+        { "type": "toml", "path": "uv.lock", "jsonpath": "$.package[?(@.name.value=='wikianywhere')].version" }
       ]
     }
   }

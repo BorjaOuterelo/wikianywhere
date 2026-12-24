@@ -157,7 +157,7 @@ class Core:
     def _with_bundle(
         self, bundle: Mapping[str, Any], action: str, *arguments: str, workflow: bool
     ) -> dict[str, Any]:
-        with tempfile.TemporaryDirectory(prefix="wikiport-") as directory:
+        with tempfile.TemporaryDirectory(prefix="wikianywhere-") as directory:
             path = Path(directory) / "bundle.json"
             path.write_text(json.dumps(bundle), encoding="utf-8")
             command = "workflow" if workflow else "transaction"

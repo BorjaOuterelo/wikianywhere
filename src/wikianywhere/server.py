@@ -15,13 +15,13 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from wikiport import __version__
-from wikiport.auth.provider import WRITE
-from wikiport.changes import ChangeError, ChangeRequest, Changes, Mode, Preview, Receipt
-from wikiport.core import Core, CoreError, VaultChangedError
-from wikiport.search import Passage, Search
-from wikiport.skills import SkillName, skill_text, skills_directory
-from wikiport.vault import Listing, Note, Vault, VaultPathError
+from wikianywhere import __version__
+from wikianywhere.auth.provider import WRITE
+from wikianywhere.changes import ChangeError, ChangeRequest, Changes, Mode, Preview, Receipt
+from wikianywhere.core import Core, CoreError, VaultChangedError
+from wikianywhere.search import Passage, Search
+from wikianywhere.skills import SkillName, skill_text, skills_directory
+from wikianywhere.vault import Listing, Note, Vault, VaultPathError
 
 TOOL_NAMES = (
     "wiki_overview",
@@ -95,7 +95,7 @@ def build_server(
     changes = Changes(core, vault)
     search = Search(core)
     server = MCPServer(
-        name="wikiport",
+        name="wikianywhere",
         title="Personal wiki",
         version=__version__,
         instructions=_INSTRUCTIONS,

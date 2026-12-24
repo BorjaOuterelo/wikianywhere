@@ -1,4 +1,4 @@
-"""Run upstream's own functional tests with wikiport's tools in place of its functions.
+"""Run upstream's own functional tests with wikianywhere's tools in place of its functions.
 
 Every test in these files either passes this way or is listed with a reason in
 `not_applicable.toml`. A test that upstream adds later runs automatically.

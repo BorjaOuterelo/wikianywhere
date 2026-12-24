@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please don't open a public issue. Use
-[private vulnerability reporting](https://github.com/BorjaOuterelo/wikiport/security/advisories/new)
+[private vulnerability reporting](https://github.com/BorjaOuterelo/wikianywhere/security/advisories/new)
 and include the version, what an attacker gains and the steps to reproduce it. Never include
 real notes, passwords or tokens.
 
@@ -16,6 +16,6 @@ Only the latest release gets security fixes.
 
 ## Scope
 
-The [threat model](docs/threat-model.md) lists what wikiport protects and what it doesn't.
+The [threat model](docs/threat-model.md) lists what wikianywhere protects and what it doesn't.
 A way around one of its protections is a vulnerability. Report problems in the core to
 [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian/security).

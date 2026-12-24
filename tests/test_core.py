@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from wikiport.core import Core, CoreError, VaultChangedError
+from wikianywhere.core import Core, CoreError, VaultChangedError
 
 
 def save_bundle(operation_id: str = "save-1") -> dict[str, object]:
@@ -74,7 +74,7 @@ def test_an_incomplete_workflow_returns_findings_instead_of_failing(core: Core) 
 
 
 def test_the_core_does_not_inherit_secrets(core: Core, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("WIKIPORT_PASSWORD_HASH", "secret")
+    monkeypatch.setenv("WIKIANYWHERE_PASSWORD_HASH", "secret")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret")
 
     assert "secret" not in core.environment().values()

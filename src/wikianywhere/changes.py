@@ -19,8 +19,8 @@ from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from wikiport.core import Core, Plan, VaultChangedError
-from wikiport.ledgers import (
+from wikianywhere.core import Core, Plan, VaultChangedError
+from wikianywhere.ledgers import (
     CLAIM_LEDGER,
     SOURCE_LEDGER,
     ClaimInput,
@@ -30,7 +30,7 @@ from wikiport.ledgers import (
     merge_claims,
     merge_sources,
 )
-from wikiport.vault import Note, Vault, VaultPathError
+from wikianywhere.vault import Note, Vault, VaultPathError
 
 __all__ = [
     "ChangeError",
@@ -328,7 +328,7 @@ class Changes:
     def _merge_ledgers(self, request: ChangeRequest, draft: _Draft, now: datetime) -> None:
         sources, claims = self._current(SOURCE_LEDGER), self._current(CLAIM_LEDGER)
         if sources is None or claims is None:
-            raise ChangeError("the vault has no ledgers: run `wikiport init` on the server")
+            raise ChangeError("the vault has no ledgers: run `wikianywhere init` on the server")
         try:
             merged_sources, ids = merge_sources(
                 sources.text,

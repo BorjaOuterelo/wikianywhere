@@ -89,17 +89,17 @@ jobs:
       - name: Use the wheel without the repository
         working-directory: ${{ runner.temp }}
         env:
-          WIKIPORT_VAULT: ${{ runner.temp }}/vault
-          WIKIPORT_TOKEN_HASH: "0000000000000000000000000000000000000000000000000000000000000000"
+          WIKIANYWHERE_VAULT: ${{ runner.temp }}/vault
+          WIKIANYWHERE_TOKEN_HASH: "0000000000000000000000000000000000000000000000000000000000000000"
         run: |
           uv venv wheel
           uv pip install --python wheel "$GITHUB_WORKSPACE"/dist/*.whl
-          wheel/bin/wikiport init
-          wheel/bin/wikiport doctor
+          wheel/bin/wikianywhere init
+          wheel/bin/wikianywhere doctor
           for part in claude_obsidian config scripts templates; do
             diff --recursive --exclude=__pycache__ \
               "$GITHUB_WORKSPACE/vendor/claude-obsidian/$part" \
-              wheel/lib/python*/site-packages/wikiport/_core/"$part"
+              wheel/lib/python*/site-packages/wikianywhere/_core/"$part"
           done
 
   image:
@@ -117,11 +117,11 @@ jobs:
           {
             echo "PUID=$(id -u)"
             echo "PGID=$(id -g)"
-            echo "WIKIPORT_PASSWORD_HASH=$(echo 'only for this test' | docker compose run --rm -T wikiport hash-password)"
+            echo "WIKIANYWHERE_PASSWORD_HASH=$(echo 'only for this test' | docker compose run --rm -T wikianywhere hash-password)"
           } >> .env
           mkdir vault
-          docker compose run --rm wikiport init
-          docker compose run --rm wikiport doctor
+          docker compose run --rm wikianywhere init
+          docker compose run --rm wikianywhere doctor
           docker compose up --detach --wait --wait-timeout 90
           curl --fail http://127.0.0.1:8765/healthz
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8765/mcp)" = 401

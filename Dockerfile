@@ -20,14 +20,14 @@ RUN mkdir /vault && mkdir -m 1777 /state
 ENV PATH="/build/.venv/bin:$PATH" \
     HOME=/tmp \
     PYTHONUNBUFFERED=1 \
-    WIKIPORT_HOST=0.0.0.0 \
-    WIKIPORT_PORT=8765 \
-    WIKIPORT_STATE_DIR=/state \
-    WIKIPORT_VAULT=/vault
+    WIKIANYWHERE_HOST=0.0.0.0 \
+    WIKIANYWHERE_PORT=8765 \
+    WIKIANYWHERE_STATE_DIR=/state \
+    WIKIANYWHERE_VAULT=/vault
 USER 1000:1000
 VOLUME ["/state"]
 EXPOSE 8765
 HEALTHCHECK --interval=1m --timeout=5s --start-period=15s \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=4)"]
-ENTRYPOINT ["wikiport"]
+ENTRYPOINT ["wikianywhere"]
 CMD ["serve"]

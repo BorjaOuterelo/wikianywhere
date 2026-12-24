@@ -1,6 +1,6 @@
 # Conformance with claude-obsidian
 
-Using the wiki through wikiport should give the same result as using claude-obsidian
+Using the wiki through wikianywhere should give the same result as using claude-obsidian
 next to the vault. These checks hold us to that. They read upstream's own files from the
 pinned submodule, so an upgrade brings new expectations with it.
 
@@ -31,7 +31,7 @@ parts that have no tool. `make test-core` runs them all against the core we ship
 ## Differences on purpose
 
 - After a page changes, upstream's search skips the old passage until someone rebuilds the
-  index. wikiport rebuilds it, because nobody is there to do it by hand.
+  index. wikianywhere rebuilds it, because nobody is there to do it by hand.
 - Applying the same preview twice returns the first receipt, even if a file has changed
   since. Upstream refuses then. A phone can lose a reply, and nothing is written twice.
 - The server writes the log entry, the ledgers and the preconditions, and picks the ID and

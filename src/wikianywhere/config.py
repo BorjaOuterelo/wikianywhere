@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Self
 from urllib.parse import urlsplit
 
-from wikiport.auth.passwords import PasswordHashError, parse_hash
-from wikiport.vault import DEFAULT_FOLDERS
+from wikianywhere.auth.passwords import PasswordHashError, parse_hash
+from wikianywhere.vault import DEFAULT_FOLDERS
 
-PREFIX = "WIKIPORT_"
+PREFIX = "WIKIANYWHERE_"
 _SECRETS = ("PASSWORD_HASH", "TOKEN_HASH")
 _KNOWN = {
     "VAULT",
@@ -48,7 +48,7 @@ class Settings:
 
     @classmethod
     def from_environment(cls, environment: Mapping[str, str] | None = None) -> Self:
-        """Build settings from `WIKIPORT_*` variables."""
+        """Build settings from `WIKIANYWHERE_*` variables."""
         source = os.environ if environment is None else environment
         values = {
             name.removeprefix(PREFIX): value.strip()
@@ -84,8 +84,8 @@ class Settings:
         """Refuse to serve HTTP without a way to sign in."""
         if not self.password_hash and not self.token_hash:
             raise ConfigError(
-                "set WIKIPORT_PASSWORD_HASH (create it with `wikiport hash-password`) "
-                "or WIKIPORT_TOKEN_HASH (create it with `wikiport create-token`)"
+                "set WIKIANYWHERE_PASSWORD_HASH (create it with `wikianywhere hash-password`) "
+                "or WIKIANYWHERE_TOKEN_HASH (create it with `wikianywhere create-token`)"
             )
 
 
@@ -95,7 +95,7 @@ def _split(value: str) -> list[str]:
 
 def _port(value: str) -> int:
     if not value.isdecimal() or not 0 < int(value) <= _MAX_PORT:
-        raise ConfigError(f"WIKIPORT_PORT must be between 1 and {_MAX_PORT}")
+        raise ConfigError(f"WIKIANYWHERE_PORT must be between 1 and {_MAX_PORT}")
     return int(value)
 
 
@@ -103,7 +103,7 @@ def _public_url(value: str) -> str:
     parts = urlsplit(value)
     secure = parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in _LOOPBACK)
     if not secure or not parts.hostname or parts.path.strip("/") or parts.query or parts.fragment:
-        raise ConfigError("WIKIPORT_PUBLIC_URL must be an https:// address without a path")
+        raise ConfigError("WIKIANYWHERE_PUBLIC_URL must be an https:// address without a path")
     return value.rstrip("/")
 
 
@@ -114,7 +114,8 @@ def _folders(value: str | None) -> tuple[str, ...]:
     valid = all("/" not in name and (name == ".raw" or name[0] != ".") for name in folders)
     if not valid or "wiki" not in folders:
         raise ConfigError(
-            "WIKIPORT_FOLDERS must list top-level folders, include wiki and hide other dot folders"
+            "WIKIANYWHERE_FOLDERS must list top-level folders, include wiki "
+            "and hide other dot folders"
         )
     return folders
 
@@ -134,13 +135,14 @@ def _password_hash(value: str | None) -> str | None:
         if value:
             parse_hash(value)
     except PasswordHashError as error:
-        raise ConfigError(f"WIKIPORT_PASSWORD_HASH: {error}") from error
+        raise ConfigError(f"WIKIANYWHERE_PASSWORD_HASH: {error}") from error
     return value
 
 
 def _token_hash(value: str | None) -> str | None:
     if value and not re.fullmatch(r"[0-9a-f]{64}", value):
         raise ConfigError(
-            "WIKIPORT_TOKEN_HASH is not a token hash: create one with `wikiport create-token`"
+            "WIKIANYWHERE_TOKEN_HASH is not a token hash: "
+            "create one with `wikianywhere create-token`"
         )
     return value

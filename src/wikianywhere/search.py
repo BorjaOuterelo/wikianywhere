@@ -6,7 +6,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from wikiport.core import Core
+from wikianywhere.core import Core
 
 DEFAULT_LIMIT = 5
 

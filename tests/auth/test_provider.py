@@ -14,8 +14,8 @@ from mcp.server.auth.provider import (
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from pydantic import AnyUrl
 
-from wikiport.auth.provider import READ, WRITE, OwnerProvider
-from wikiport.auth.store import AuthStore, hash_token
+from wikianywhere.auth.provider import READ, WRITE, OwnerProvider
+from wikianywhere.auth.store import AuthStore, hash_token
 
 CLAUDE = "https://claude.ai/api/mcp/auth_callback"
 RESOURCE = "https://wiki.example.com/mcp"

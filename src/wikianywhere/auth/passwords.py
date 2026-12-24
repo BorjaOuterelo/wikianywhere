@@ -12,7 +12,7 @@ _FIELDS = 6
 
 
 class PasswordHashError(ValueError):
-    """The configured hash is not one that `wikiport hash-password` made."""
+    """The configured hash is not one that `wikianywhere hash-password` made."""
 
 
 def hash_password(password: str) -> str:
@@ -32,7 +32,7 @@ def parse_hash(stored: str) -> tuple[int, int, int, bytes, bytes]:
     """Split a stored hash into its cost, salt and digest."""
     fields = stored.split(":")
     if len(fields) != _FIELDS or fields[0] != "scrypt":
-        raise PasswordHashError("not a password hash: create one with `wikiport hash-password`")
+        raise PasswordHashError("not a password hash: create one with `wikianywhere hash-password`")
     try:
         n, r, p = (int(value) for value in fields[1:4])
         salt, digest = (base64.urlsafe_b64decode(value) for value in fields[4:])

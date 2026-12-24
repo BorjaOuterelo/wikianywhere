@@ -1,4 +1,4 @@
-# Upstream tests that can't run through wikiport's tools, and why.
+# Upstream tests that can't run through wikianywhere's tools, and why.
 
 [[group]]
 reason = "The server picks the ID of an operation, and an approval belongs to one stored preview. A request can't mix them up."

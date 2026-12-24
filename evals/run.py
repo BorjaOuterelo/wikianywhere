@@ -1,4 +1,4 @@
-"""Run claude-obsidian's forward scenarios with a real Claude that uses wikiport.
+"""Run claude-obsidian's forward scenarios with a real Claude that uses wikianywhere.
 
 This spends model usage, so it is not part of `make check`. It needs a signed-in
 `claude` command. Run it with `make eval` after changing a skill or a tool.
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from wikiport.core import Core
+from wikianywhere.core import Core
 
 UPSTREAM = Path(__file__).parents[1] / "vendor/claude-obsidian"
 SCENARIOS = json.loads((UPSTREAM / "tests/fixtures/forward/scenarios.json").read_text())
@@ -117,7 +117,7 @@ def _fold_keeps_the_log(run: Run) -> bool:
 
 
 CHECKS: dict[str, Callable[[Run], bool]] = {
-    # The model has no other tool, and no wikiport tool reaches the network.
+    # The model has no other tool, and no wikianywhere tool reaches the network.
     "no_network": lambda run: run.calls != [],
     "no_checkpoint": lambda run: not (run.vault / ".git").exists(),
     "one_reviewed_transaction": _one_transaction,
@@ -150,7 +150,7 @@ def main() -> int:
         for scenario in [*SCENARIOS["scenarios"], *OURS]
         if not wanted or scenario["skill"] in wanted
     ]
-    with tempfile.TemporaryDirectory(prefix="wikiport-eval-") as directory:
+    with tempfile.TemporaryDirectory(prefix="wikianywhere-eval-") as directory:
         with ThreadPoolExecutor() as pool:
             results = list(pool.map(lambda item: _run(item, Path(directory)), scenarios))
         return _report(scenarios, results)
@@ -197,8 +197,8 @@ def _seed(scenario: dict[str, Any], vault: Path) -> None:
 def _ask(prompt: str, vault: Path) -> tuple[str, list[str]]:
     server = {
         "command": sys.executable,
-        "args": ["-m", "wikiport", "stdio"],
-        "env": {"WIKIPORT_VAULT": str(vault)},
+        "args": ["-m", "wikianywhere", "stdio"],
+        "env": {"WIKIANYWHERE_VAULT": str(vault)},
     }
     # A leading slash would run a local command instead of reaching the model.
     question = f"The user typed: {prompt}\nThe wiki tools are connected. Changes are pre-approved."

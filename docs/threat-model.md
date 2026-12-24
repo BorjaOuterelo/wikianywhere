@@ -1,13 +1,13 @@
 # Threat model
 
-wikiport puts private notes behind a public address and lets a language model change
+wikianywhere puts private notes behind a public address and lets a language model change
 them. This page says what that risks, what protects you and what doesn't.
 
 ## What we protect
 
 1. Notes stay readable only by the owner and the apps they approve.
 2. Notes are not lost or silently changed.
-3. The machine that runs wikiport stays out of reach.
+3. The machine that runs wikianywhere stays out of reach.
 
 ## Who might attack
 
@@ -57,7 +57,7 @@ them. This page says what that risks, what protects you and what doesn't.
 
 - Access tokens last an hour. Refresh tokens change on each use, and reusing an old one
   ends that sign-in.
-- `wikiport disconnect-all` cancels the access of every app that signed in.
+- `wikianywhere disconnect-all` cancels the access of every app that signed in.
 
 **Damage by mistake**
 
@@ -74,7 +74,7 @@ them. This page says what that risks, what protects you and what doesn't.
 - **Your tunnel provider.** Cloudflare can see the traffic. Tailscale Funnel passes it on
   encrypted, and HTTPS ends in your own container.
 - **The machine itself.** Its administrators can read the vault, which is not encrypted.
-- **Lost files.** wikiport is not a backup.
+- **Lost files.** wikianywhere is not a backup.
 - **The `stdio` command** has no sign-in. It trusts the user who starts it.
 
 Report a vulnerability as described in the [security policy](../SECURITY.md).

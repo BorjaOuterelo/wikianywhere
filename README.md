@@ -1,8 +1,8 @@
-# wikiport
+# wikianywhere
 
-Use your Obsidian knowledge base from every Claude app, while your computer is off.
+Your claude-obsidian wiki, from every Claude app, even while your computer is off.
 
-wikiport runs on a NAS, a home server or any Docker host. It serves a vault of
+wikianywhere runs on a NAS, a home server or any Docker host. It serves a vault of
 plain Markdown files to claude.ai, Claude on your phone, Claude Desktop and Claude
 Code. The knowledge method is [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian),
 an implementation of Andrej Karpathy's
@@ -13,16 +13,16 @@ idea: Claude reads your sources and keeps a linked, sourced wiki for you.
 flowchart LR
   apps["claude.ai, phone,<br>Desktop, Claude Code"] -- "HTTPS + sign-in" --> tunnel["Tailscale Funnel or<br>Cloudflare Tunnel"]
   subgraph nas["Your NAS or server"]
-    tunnel --> server["wikiport"] --> core["claude-obsidian<br>core, unmodified"] --> vault[("Vault<br>Markdown files")]
+    tunnel --> server["wikianywhere"] --> core["claude-obsidian<br>core, unmodified"] --> vault[("Vault<br>Markdown files")]
   end
   vault <-- "Syncthing" --> obsidian["Obsidian on<br>your computer"]
 ```
 
 > [!WARNING]
-> wikiport is new. It is tested against the real core, and Claude Code has signed in and used it
+> wikianywhere is new. It is tested against the real core, and Claude Code has signed in and used it
 > to save and find notes. The container runs on a Synology NAS. The tunnels and claude.ai
 > itself have not been tried yet. Keep a backup, and please
-> [report what you find](https://github.com/BorjaOuterelo/wikiport/issues).
+> [report what you find](https://github.com/BorjaOuterelo/wikianywhere/issues).
 
 ## What you get
 
@@ -33,13 +33,13 @@ flowchart LR
 - **Few calls.** A search returns the passages themselves, so many questions take one
   call. Reading several notes also takes one.
 - **The same behavior, tested.** 176 of claude-obsidian's own tests also run through
-  wikiport's tools, and must end the same way. See [conformance](docs/conformance.md).
+  wikianywhere's tools, and must end the same way. See [conformance](docs/conformance.md).
 - **Changes that you can check.** Claude previews every change. The server applies
   exactly that preview, all or nothing, and refuses if a file has changed since.
 - **Sources you can trace.** Raw sources are never edited, and a ledger links each
   claim to its evidence.
 - **Your own sign-in.** One owner, one password, and a read-only option for each app.
-- **No lock-in.** The vault is a folder of Markdown files. Remove wikiport and
+- **No lock-in.** The vault is a folder of Markdown files. Remove wikianywhere and
   everything still opens in Obsidian.
 
 ## Quick start
@@ -49,14 +49,14 @@ Funnel, which needs a free account but no domain and no open router ports. The
 [deployment guide](docs/deployment.md) covers a NAS, Cloudflare and sync.
 
 ```sh
-git clone --recurse-submodules --shallow-submodules https://github.com/BorjaOuterelo/wikiport
-cd wikiport
+git clone --recurse-submodules --shallow-submodules https://github.com/BorjaOuterelo/wikianywhere
+cd wikianywhere
 cp .env.example .env
 mkdir vault
 
 docker compose build
-docker compose run --rm wikiport hash-password   # put the result in .env
-docker compose run --rm wikiport init
+docker compose run --rm wikianywhere hash-password   # put the result in .env
+docker compose run --rm wikianywhere init
 docker compose --profile tailscale up -d
 ```
 
@@ -69,9 +69,9 @@ wiki" and paste something.
 This needs [uv](https://docs.astral.sh/uv/) and no account:
 
 ```sh
-export WIKIPORT_VAULT="$PWD/vault"
-uv run wikiport init
-claude mcp add wiki --env WIKIPORT_VAULT="$WIKIPORT_VAULT" -- "$PWD/.venv/bin/wikiport" stdio
+export WIKIANYWHERE_VAULT="$PWD/vault"
+uv run wikianywhere init
+claude mcp add wiki --env WIKIANYWHERE_VAULT="$WIKIANYWHERE_VAULT" -- "$PWD/.venv/bin/wikianywhere" stdio
 ```
 
 ### Claude Code plugin
@@ -80,7 +80,7 @@ The plugin connects Claude Code to your server and adds a skill that helps you d
 and repair it:
 
 ```
-/plugin install wikiport --marketplace BorjaOuterelo/wikiport
+/plugin install wikianywhere --marketplace BorjaOuterelo/wikianywhere
 ```
 
 ## Tools
@@ -126,6 +126,6 @@ There is no tool that deletes a file or runs a command.
 ## Credits and license
 
 The knowledge engine is [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian)
-by AgriciDaniel, included unmodified under the MIT license. If wikiport is useful to
-you, give that project a star too. wikiport is also under the [MIT license](LICENSE). It
+by AgriciDaniel, included unmodified under the MIT license. If wikianywhere is useful to
+you, give that project a star too. wikianywhere is also under the [MIT license](LICENSE). It
 is not affiliated with claude-obsidian, Obsidian or Anthropic. See [NOTICE](NOTICE).

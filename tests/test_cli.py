@@ -8,18 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from wikiport import __version__
-from wikiport.auth.passwords import verify_password
-from wikiport.auth.store import AuthStore, StoredToken, hash_token
-from wikiport.cli import main
+from wikianywhere import __version__
+from wikianywhere.auth.passwords import verify_password
+from wikianywhere.auth.store import AuthStore, StoredToken, hash_token
+from wikianywhere.cli import main
 
 
 @pytest.fixture(autouse=True)
 def settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    for name in [name for name in os.environ if name.startswith("WIKIPORT_")]:
+    for name in [name for name in os.environ if name.startswith("WIKIANYWHERE_")]:
         monkeypatch.delenv(name)
-    monkeypatch.setenv("WIKIPORT_VAULT", str(tmp_path / "vault"))
-    monkeypatch.setenv("WIKIPORT_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("WIKIANYWHERE_VAULT", str(tmp_path / "vault"))
+    monkeypatch.setenv("WIKIANYWHERE_STATE_DIR", str(tmp_path / "state"))
 
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -68,13 +68,13 @@ def test_create_token_prints_a_token_and_its_hash(capsys: pytest.CaptureFixture[
     assert main(["create-token"]) == 0
 
     lines = dict(line.split(": ", 1) for line in capsys.readouterr().out.splitlines())
-    assert hash_token(lines["Token"]) == lines["WIKIPORT_TOKEN_HASH"]
+    assert hash_token(lines["Token"]) == lines["WIKIANYWHERE_TOKEN_HASH"]
 
 
 def test_doctor_passes_on_a_ready_server(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("WIKIPORT_TOKEN_HASH", "a" * 64)
+    monkeypatch.setenv("WIKIANYWHERE_TOKEN_HASH", "a" * 64)
     main(["init"])
 
     assert main(["doctor"]) == 0
@@ -92,19 +92,19 @@ def test_doctor_names_what_is_wrong(capsys: pytest.CaptureFixture[str]) -> None:
 def test_serve_explains_a_missing_vault(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("WIKIPORT_TOKEN_HASH", "a" * 64)
+    monkeypatch.setenv("WIKIANYWHERE_TOKEN_HASH", "a" * 64)
 
     assert main(["serve"]) == 1
-    assert "wikiport init" in capsys.readouterr().err
+    assert "wikianywhere init" in capsys.readouterr().err
 
 
 def test_bad_settings_exit_with_a_message(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("WIKIPORT_PORT", "many")
+    monkeypatch.setenv("WIKIANYWHERE_PORT", "many")
 
     assert main(["doctor"]) == 1
-    assert "WIKIPORT_PORT" in capsys.readouterr().err
+    assert "WIKIANYWHERE_PORT" in capsys.readouterr().err
 
 
 def test_stdio_speaks_mcp(tmp_path: Path) -> None:
@@ -121,7 +121,7 @@ def test_stdio_speaks_mcp(tmp_path: Path) -> None:
     }
 
     process = subprocess.run(
-        [sys.executable, "-m", "wikiport", "stdio"],
+        [sys.executable, "-m", "wikianywhere", "stdio"],
         input=json.dumps(request) + "\n",
         capture_output=True,
         check=True,
@@ -129,7 +129,9 @@ def test_stdio_speaks_mcp(tmp_path: Path) -> None:
         timeout=30,
     )
 
-    assert json.loads(process.stdout.splitlines()[0])["result"]["serverInfo"]["name"] == "wikiport"
+    assert (
+        json.loads(process.stdout.splitlines()[0])["result"]["serverInfo"]["name"] == "wikianywhere"
+    )
 
 
 def test_disconnect_all_cancels_every_connection(

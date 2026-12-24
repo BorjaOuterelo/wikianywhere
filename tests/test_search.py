@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from wikiport.core import Core
-from wikiport.search import Search
+from wikianywhere.core import Core
+from wikianywhere.search import Search
 
 
 @pytest.fixture

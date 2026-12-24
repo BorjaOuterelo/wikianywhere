@@ -6,10 +6,10 @@ import pytest
 from mcp import Client
 from mcp.extensions.skills.client import SkillsClientExtension
 
-from wikiport.core import Core
-from wikiport.server import TOOL_NAMES, build_server
-from wikiport.skills import SKILL_NAMES
-from wikiport.vault import Vault
+from wikianywhere.core import Core
+from wikianywhere.server import TOOL_NAMES, build_server
+from wikianywhere.skills import SKILL_NAMES
+from wikianywhere.vault import Vault
 
 pytestmark = pytest.mark.anyio
 

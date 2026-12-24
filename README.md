@@ -1,28 +1,62 @@
-# wikianywhere
+<h1 align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img src="docs/images/banner-light.svg" width="100%" alt="wikianywhere: your LLM wiki, from every device, even while your computer is off. A phone and a browser reach the wiki on your server while the computer is off.">
+</picture>
+</h1>
 
-Your claude-obsidian wiki, from every Claude app, even while your computer is off.
+<p align="center">
+  <strong>Your <a href="https://github.com/AgriciDaniel/claude-obsidian">claude-obsidian</a> wiki, from every Claude app, even while your computer is off.</strong>
+</p>
 
-wikianywhere runs on a NAS, a home server or any Docker host. It serves a vault of
-plain Markdown files to claude.ai, Claude on your phone, Claude Desktop and Claude
-Code. The knowledge method is [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian),
-an implementation of Andrej Karpathy's
-[LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
-idea: Claude reads your sources and keeps a linked, sourced wiki for you.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#why-wikianywhere">Why?</a> ·
+  <a href="docs/deployment.md">Deploy it</a> ·
+  <a href="docs/threat-model.md">Security</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-```mermaid
-flowchart LR
-  apps["claude.ai, phone,<br>Desktop, Claude Code"] -- "HTTPS + sign-in" --> tunnel["Tailscale Funnel or<br>Cloudflare Tunnel"]
-  subgraph nas["Your NAS or server"]
-    tunnel --> server["wikianywhere"] --> core["claude-obsidian<br>core, unmodified"] --> vault[("Vault<br>Markdown files")]
-  end
-  vault <-- "Syncthing" --> obsidian["Obsidian on<br>your computer"]
-```
+<p align="center">
+  <a href="https://github.com/BorjaOuterelo/wikianywhere/actions/workflows/ci.yml"><img src="https://github.com/BorjaOuterelo/wikianywhere/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8839ef" alt="MIT license"></a>
+  <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-1e66f5" alt="MCP server"></a>
+</p>
+
+Give Claude an article on your phone, and find it linked into your notes on your laptop.
+wikianywhere runs on a NAS, a home server or any Docker host, and serves one folder of plain
+Markdown to claude.ai, the phone and desktop apps, and Claude Code. The method is Andrej
+Karpathy's [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f):
+Claude reads your sources and keeps a linked, sourced wiki for you.
 
 > [!WARNING]
 > wikianywhere is new. It is tested against the real core, and Claude Code has signed in and used it
 > to save and find notes. The container runs on a Synology NAS. The tunnels and claude.ai
 > itself have not been tried yet. Keep a backup, and please
 > [report what you find](https://github.com/BorjaOuterelo/wikianywhere/issues).
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/connect-dark.svg">
+  <img src="docs/images/connect-light.svg" width="100%" alt="Your Claude apps connect through a secure tunnel, with HTTPS and your sign-in, to wikianywhere on your NAS or server. It runs the unmodified claude-obsidian engine on your vault of Markdown files, which syncs with Obsidian on your computer.">
+</picture>
+
+**A source becomes knowledge you can use.** Share something once, and it's linked to what you
+already know.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/ingest-dark.svg">
+  <img src="docs/images/ingest-light.svg" width="100%" alt="Four steps. Share an article, a paper or your thoughts. The original is stored and never edited. Claude writes linked notes that cite their source. Later, any app finds the answer in your own notes.">
+</picture>
+
+**Nothing is written by surprise.** Every change is checked before it touches your notes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/change-dark.svg">
+  <img src="docs/images/change-light.svg" width="100%" alt="Three steps. Claude proposes a complete change. The server previews it and writes nothing. Then it applies exactly what was previewed, all or nothing, or refuses if a file changed meanwhile.">
+</picture>
 
 ## What you get
 
@@ -83,6 +117,21 @@ and repair it:
 /plugin install wikianywhere --marketplace BorjaOuterelo/wikianywhere
 ```
 
+## Why wikianywhere?
+
+Pick the tool that fits. These are good projects with different goals:
+
+| | wikianywhere | [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian) on its own | [vault-cortex](https://github.com/aliasunder/vault-cortex) | [obsidian-web-mcp](https://github.com/jimprosser/obsidian-web-mcp) |
+| --- | --- | --- | --- | --- |
+| Made for | An LLM wiki, anywhere | An LLM wiki on your computer | Any Obsidian vault, anywhere | Any Obsidian vault, anywhere |
+| claude.ai and phone | Yes, but not tried yet | No | Yes | Yes |
+| Ingests sources into linked, sourced notes | Yes | Yes | Not its goal | Not its goal |
+| Search by meaning | No, by words | Optional | Yes | Optional |
+
+Always at the same computer? claude-obsidian on its own is simpler. Want strong search over
+notes you write yourself? Try vault-cortex. Compared in December 2026 from each project's own
+documentation; [corrections are welcome](https://github.com/BorjaOuterelo/wikianywhere/issues).
+
 ## Tools
 
 | Tool | What it does |
@@ -128,4 +177,5 @@ There is no tool that deletes a file or runs a command.
 The knowledge engine is [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian)
 by AgriciDaniel, included unmodified under the MIT license. If wikianywhere is useful to
 you, give that project a star too. wikianywhere is also under the [MIT license](LICENSE). It
-is not affiliated with claude-obsidian, Obsidian or Anthropic. See [NOTICE](NOTICE).
+is an independent project, not affiliated with or endorsed by claude-obsidian, Obsidian or
+Anthropic. Claude and Obsidian are trademarks of their owners. See [NOTICE](NOTICE).

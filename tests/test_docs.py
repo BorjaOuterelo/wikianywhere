@@ -1,6 +1,7 @@
 """Keep the documentation true."""
 
 import re
+import runpy
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,9 @@ PAGES = [
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda page: str(page.relative_to(ROOT)))
 def test_local_links_lead_somewhere(page: Path) -> None:
-    targets = re.findall(r"\]\((?!https?://|#|mailto:)([^)#]+)", page.read_text())
+    text = page.read_text()
+    targets = re.findall(r"\]\((?!https?://|#|mailto:)([^)#]+)", text)
+    targets += re.findall(r'(?:src|srcset|href)="(?!https?://|#)([^"#]+)', text)
 
     assert [target for target in targets if not (page.parent / target).exists()] == []
 
@@ -54,3 +57,30 @@ def test_the_example_settings_match_compose() -> None:
     offered = set(re.findall(r"^(\w+)=", (ROOT / ".env.example").read_text(), re.MULTILINE))
 
     assert used - {"WIKIANYWHERE_VERSION"} == offered
+
+
+def test_the_pictures_match_their_source() -> None:
+    images = ROOT / "docs/images"
+    source = runpy.run_path(str(images / "build.py"))
+
+    drawn = {
+        f"{name}-{theme}.svg": source["draw"](name, theme)
+        for name in source["PICTURES"]
+        for theme in source["THEMES"]
+    }
+
+    assert {file.name: file.read_text() for file in images.glob("*.svg")} == drawn
+
+
+def test_every_picture_has_a_description_and_both_themes() -> None:
+    readme = (ROOT / "README.md").read_text()
+    pictures = re.findall(r"<picture>.*?</picture>", readme, re.DOTALL)
+
+    assert len(pictures) == len(list((ROOT / "docs/images").glob("*-dark.svg"))) > 0
+    for picture in pictures:
+        assert re.search(
+            r'dark\)" srcset="docs/images/(\w+)-dark\.svg".*src="docs/images/\1-light',
+            picture,
+            re.DOTALL,
+        )
+        assert re.search(r'alt="[^"]{40,}"', picture)

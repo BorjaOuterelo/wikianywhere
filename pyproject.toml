@@ -69,7 +69,7 @@ include = [
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "evals"]
 extend-exclude = ["vendor"]
 
 [tool.ruff.lint]
@@ -80,7 +80,7 @@ select = ["A", "B", "C4", "D1", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "R
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "evals"]
 exclude = ["^vendor/"]
 
 [tool.pytest.ini_options]

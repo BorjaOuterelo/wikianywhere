@@ -64,7 +64,8 @@ def test_the_plugin_links_to_the_privacy_policy() -> None:
     url = _read("plugin/.claude-plugin/plugin.json")["privacyPolicyUrl"]
 
     assert url == "https://github.com/BorjaOuterelo/wikianywhere/blob/main/PRIVACY.md"
-    assert (ROOT / "PRIVACY.md").is_file()
+    policy = " ".join((ROOT / "PRIVACY.md").read_text().split())
+    assert "The plugin stores nothing and sends nothing" in policy
 
 
 def test_the_plugin_explains_itself_with_example_prompts() -> None:

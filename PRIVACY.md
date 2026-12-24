@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 24 December 2026.
+Last updated: 25 December 2026.
 
 wikianywhere is software that you run yourself. This policy covers the server and the Claude
 Code plugin in this repository.
@@ -25,7 +25,8 @@ All of it stays on the machine that you chose:
 
 The log never holds notes, passwords, keys or the addresses of visitors.
 
-The plugin stores one setting: the address of your server.
+The plugin stores nothing and sends nothing itself. It only gives Claude instructions. When you
+add your server to Claude, your Claude app or account keeps its address.
 
 ## Who else sees your data
 

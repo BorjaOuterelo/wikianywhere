@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+
+# Tool caches and reports
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Local deployment state: never commit vaults or secrets
+.env
+/data/
+/vault/
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+*.swp

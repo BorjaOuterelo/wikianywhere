@@ -5,13 +5,14 @@ import getpass
 import secrets
 import sys
 from collections.abc import Callable, Sequence
+from contextlib import closing
 
 import uvicorn
 
 from wikiport import __version__
 from wikiport.app import build_app
 from wikiport.auth.passwords import hash_password
-from wikiport.auth.store import hash_token
+from wikiport.auth.store import AuthStore, hash_token
 from wikiport.config import ConfigError, Settings
 from wikiport.core import Core, CoreError
 from wikiport.server import build_server
@@ -49,6 +50,7 @@ def _parser() -> argparse.ArgumentParser:
         ("doctor", _doctor, "check the settings and the vault"),
         ("hash-password", _hash_password, "hash the password you will sign in with"),
         ("create-token", _create_token, "create an access token for apps without a browser"),
+        ("sign-out-all", _sign_out_all, "disconnect every app that signed in with the password"),
     ):
         commands.add_parser(name, help=summary, description=summary).set_defaults(run=run)
     return parser
@@ -125,6 +127,13 @@ def _create_token() -> int:
     token = secrets.token_urlsafe(32)
     print(f"Token: {token}")
     print(f"WIKIPORT_TOKEN_HASH: {hash_token(token)}")
+    return 0
+
+
+def _sign_out_all() -> int:
+    with closing(AuthStore(Settings.from_environment().auth_database)) as store:
+        count = store.revoke_all()
+    print(f"Signed out {count} connection(s). The static token, if any, still works.")
     return 0
 
 

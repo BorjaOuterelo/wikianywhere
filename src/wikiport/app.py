@@ -24,8 +24,7 @@ from wikiport.vault import Vault
 def build_app(settings: Settings) -> Starlette:
     """Create the application. Every MCP request needs a token."""
     settings.require_credentials()
-    settings.state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    store = AuthStore(settings.state_dir / "auth.sqlite3")
+    store = AuthStore(settings.auth_database)
     provider = OwnerProvider(
         store,
         login_url=f"{settings.public_url}/login",

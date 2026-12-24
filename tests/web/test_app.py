@@ -274,3 +274,35 @@ def test_the_login_page_warns_about_programs_on_this_computer(app: Running) -> N
 
     assert "program on this computer" in app.http.get(login).text
     assert "program on this computer" not in app.http.get(normal).text
+
+
+def test_a_final_slash_reaches_the_same_place(app: Running) -> None:
+    with_slash = app.http.post("/mcp/", json={}, follow_redirects=False)
+
+    assert with_slash.status_code == 401
+    assert with_slash.headers == app.http.post("/mcp", json={}).headers | {
+        "date": with_slash.headers["date"]
+    }
+
+
+def test_requests_are_logged_without_secrets(
+    app: Running, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO", logger="wikianywhere.requests")
+
+    tokens = sign_in(app)
+    app.http.post("/mcp", json={}, headers={"Authorization": f"Bearer {tokens['access_token']}"})
+    app.http.get("/healthz")
+    app.http.get("/no%0Apage" + "x" * 500)
+
+    lines = [record.getMessage() for record in caplog.records]
+    assert lines[:4] == [
+        "POST /register 201",
+        "GET /authorize 302",
+        "POST /login 303",
+        "POST /token 200",
+    ]
+    assert lines[4].startswith("POST /mcp 4")
+    assert len(lines) == 6
+    assert "\n" not in lines[5]
+    assert len(lines[5]) < 120

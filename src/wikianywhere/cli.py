@@ -2,6 +2,7 @@
 
 import argparse
 import getpass
+import logging
 import secrets
 import sys
 from collections.abc import Callable, Sequence
@@ -61,7 +62,9 @@ def _serve() -> int:
     settings.require_credentials()
     _ready_core(settings)
     print(f"wikianywhere {__version__}: add {settings.mcp_url} to Claude as a custom connector")
-    # Access logs would record login links, so they stay off.
+    # uvicorn's access log would record login links. `app` keeps a safe one instead.
+    logging.basicConfig(format="%(asctime)s %(message)s")
+    logging.getLogger("wikianywhere").setLevel(logging.INFO)
     uvicorn.run(
         build_app(settings),
         host=settings.host,

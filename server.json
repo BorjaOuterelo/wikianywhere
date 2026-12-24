@@ -3,7 +3,7 @@
   "name": "io.github.BorjaOuterelo/wikianywhere",
   "title": "wikianywhere",
   "description": "Your self-hosted Obsidian LLM wiki, from every device. Search, read and safely edit notes.",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "websiteUrl": "https://github.com/BorjaOuterelo/wikianywhere#quick-start",
   "repository": {
     "url": "https://github.com/BorjaOuterelo/wikianywhere",
@@ -12,7 +12,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/borjaouterelo/wikianywhere:0.0.0",
+      "identifier": "ghcr.io/borjaouterelo/wikianywhere:0.1.0",
       "runtimeHint": "docker",
       "runtimeArguments": [
         {
@@ -30,8 +30,15 @@
           }
         }
       ],
-      "packageArguments": [{ "type": "positional", "value": "stdio" }],
-      "transport": { "type": "stdio" }
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "stdio"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      }
     }
   ]
 }

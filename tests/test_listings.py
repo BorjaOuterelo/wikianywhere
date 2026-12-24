@@ -2,6 +2,7 @@
 
 import json
 import re
+import runpy
 import struct
 import tomllib
 from pathlib import Path
@@ -64,3 +65,23 @@ def test_the_plugin_links_to_the_privacy_policy() -> None:
 
     assert url == "https://github.com/BorjaOuterelo/wikianywhere/blob/main/PRIVACY.md"
     assert (ROOT / "PRIVACY.md").is_file()
+
+
+def test_the_plugin_explains_itself_with_example_prompts() -> None:
+    readme = (ROOT / "plugin/README.md").read_text()
+    prose = re.sub(r"```.*?```", "", readme, flags=re.DOTALL)
+    examples = readme.partition("## Try asking")[2].partition("\n## ")[0]
+
+    assert len(prose.split()) >= 40
+    assert len(re.findall(r"^- \"", examples, re.MULTILINE)) >= 3
+
+
+def test_the_plugin_brings_its_own_guide() -> None:
+    """The directory forbids fetching instructions from elsewhere."""
+    skill = (ROOT / "plugin/skills/deploy/SKILL.md").read_text()
+    guide = runpy.run_path(str(ROOT / "docs/bundle.py"))
+
+    assert "references/deployment.md" in skill
+    assert "https://github.com" not in skill
+    assert guide["TARGET"].read_text() == guide["bundled"]()
+    assert not re.search(r"\]\((?!https://|#)", guide["bundled"]())

@@ -13,6 +13,8 @@ permissions:
 jobs:
   analyze:
     name: analyze (${{ matrix.language }})
+    # Free for public repositories only.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

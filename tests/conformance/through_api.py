@@ -85,8 +85,7 @@ class Api:
             preview = self._preview(vault, bundle, accepted=accepted, error=error)
             if error is not None:
                 raise error
-            assert theirs is not None
-            if preview is None:
+            if theirs is None or preview is None:
                 return theirs
             if workflow and len(preview["problems"]) != len(theirs["workflow_findings"]):
                 raise DisagreementError(f"{preview['problems']} != {theirs['workflow_findings']}")

@@ -30,7 +30,7 @@ def register(app: Running, **overrides: Any) -> httpx2.Response:
     return app.http.post("/register", json={**metadata, **overrides})
 
 
-def start_login(app: Running, **registration: Any) -> tuple[str, str]:
+def start_login(app: Running, redirect: str = CALLBACK, **registration: Any) -> tuple[str, str]:
     """Return the client ID and the address of the login page."""
     client_id = register(app, **registration).json()["client_id"]
     challenge = base64.urlsafe_b64encode(hashlib.sha256(VERIFIER.encode()).digest()).rstrip(b"=")
@@ -38,7 +38,7 @@ def start_login(app: Running, **registration: Any) -> tuple[str, str]:
         "/authorize",
         params={
             "client_id": client_id,
-            "redirect_uri": CALLBACK,
+            "redirect_uri": redirect,
             "response_type": "code",
             "code_challenge": challenge.decode(),
             "code_challenge_method": "S256",
@@ -241,3 +241,36 @@ def test_requests_for_another_host_are_refused(app: Running) -> None:
     )
 
     assert response.status_code == 421
+
+
+@pytest.mark.parametrize("path", ["/login?request=x", "/register", "/token", "/revoke"])
+@pytest.mark.parametrize("chunked", [False, True])
+def test_strangers_cannot_send_large_bodies(app: Running, path: str, *, chunked: bool) -> None:
+    body = b"a" * 200_000
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+
+    response = app.http.post(path, content=iter([body]) if chunked else body, headers=headers)
+
+    assert response.status_code == 413
+
+
+@pytest.mark.anyio
+async def test_large_changes_still_fit(app: Running) -> None:
+    change = {
+        "operation": "lint-fix",
+        "files": [{"path": "wiki/big.md", "content": "word " * 100_000}],
+    }
+
+    async with connect(app, TOKEN) as client:
+        result = await client.call_tool("preview_change", {"change": change})
+
+    assert not result.is_error, result.content
+
+
+def test_the_login_page_warns_about_programs_on_this_computer(app: Running) -> None:
+    local = "http://localhost:4321/callback"
+    _, login = start_login(app, redirect=local, redirect_uris=[local])
+    _, normal = start_login(app)
+
+    assert "program on this computer" in app.http.get(login).text
+    assert "program on this computer" not in app.http.get(normal).text

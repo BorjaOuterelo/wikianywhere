@@ -13,7 +13,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
 from wikiport.auth.passwords import verify_password
-from wikiport.auth.provider import LoginRequest, OwnerProvider
+from wikiport.auth.provider import LOOPBACK_HOSTS, LoginRequest, OwnerProvider
 
 MAX_FAILURES = 5
 FAILURE_WINDOW_SECONDS = 5 * 60
@@ -136,10 +136,16 @@ def _form(
 ) -> HTMLResponse:
     redirect = urlsplit(str(login.params.redirect_uri))
     name, host = escape(login.client.client_name or "An app"), escape(redirect.netloc)
+    local = (
+        '<p class="bad">That address is a program on this computer. Continue only if you '
+        "started this sign-in yourself, for example in Claude Code.</p>"
+        if redirect.hostname in LOOPBACK_HOSTS
+        else '<p class="soft">Continue only if you just chose Connect in that app.</p>'
+    )
     alert = f'<p class="bad" role="alert">{escape(error)}</p>' if error else ""
     body = f"""
 <p><strong>{name}</strong> wants to use your wiki. You will return to <strong>{host}</strong>.</p>
-<p class="soft">Continue only if you just chose Connect in that app.</p>
+{local}
 {alert}
 <form method="post">
 <fieldset><legend>Access</legend>

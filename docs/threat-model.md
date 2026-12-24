@@ -27,6 +27,7 @@ them. This page says what that risks, what protects you and what doesn't.
 - Password checks run one at a time and pause after five failures. The limit is global
   because a tunnel hides who is calling. A stranger can therefore block new sign-ins,
   but not the apps that are already connected.
+- Requests above 64 KiB are refused on every page that works without a token.
 - Requests for an unexpected host are refused, which stops DNS rebinding.
 - Only `/healthz`, the OAuth endpoints and the login page answer without a token. They
   reveal nothing about the vault.

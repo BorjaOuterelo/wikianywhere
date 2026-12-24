@@ -10,7 +10,8 @@ from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import AnyHttpUrl
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, PlainTextResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from wikiport.auth.login import LoginPage
 from wikiport.auth.provider import READ, SCOPES, OwnerProvider
@@ -19,6 +20,8 @@ from wikiport.config import Settings
 from wikiport.core import Core
 from wikiport.server import build_server
 from wikiport.vault import Vault
+
+MAX_PUBLIC_BODY = 64 * 1024
 
 
 def build_app(settings: Settings) -> Starlette:
@@ -62,6 +65,7 @@ def build_app(settings: Settings) -> Starlette:
             allowed_origins=[settings.public_url, "https://claude.ai"],
         ),
     )
+    app.add_middleware(LimitBody)
     serve = app.router.lifespan_context
 
     @asynccontextmanager
@@ -72,6 +76,42 @@ def build_app(settings: Settings) -> Starlette:
 
     app.router.lifespan_context = lifespan
     return app
+
+
+class LimitBody:
+    """Refuse large requests to the pages that work without a token.
+
+    The SDK already limits the MCP endpoint, which needs room for whole notes.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        """Protect `app`."""
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Count the bytes as they arrive, whatever the headers claim."""
+        if scope["type"] != "http" or scope["path"] == "/mcp":
+            await self._app(scope, receive, send)
+            return
+        chunks: list[bytes] = []
+        more, size = True, 0
+        while more:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunks.append(message.get("body", b""))
+            size += len(chunks[-1])
+            more = message.get("more_body", False)
+            if size > MAX_PUBLIC_BODY:
+                refusal = PlainTextResponse("request too large", 413, {"Connection": "close"})
+                await refusal(scope, receive, send)
+                return
+        body = iter([{"type": "http.request", "body": b"".join(chunks), "more_body": False}])
+
+        async def replay() -> Message:
+            return next(body, None) or await receive()
+
+        await self._app(scope, replay, send)
 
 
 async def _health(_: Request) -> JSONResponse:

@@ -1,0 +1,149 @@
+"""Run the vendored claude-obsidian command line and turn its results into Python."""
+
+import json
+import os
+import secrets
+import subprocess
+import sys
+import tempfile
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+EXIT_VAULT_CHANGED = 75
+DEFAULT_TIMEOUT_SECONDS = 120.0
+
+_PACKAGE_DIR = Path(__file__).resolve().parent
+_CORE_HOME_CANDIDATES = (
+    _PACKAGE_DIR / "_core",
+    _PACKAGE_DIR.parents[1] / "vendor" / "claude-obsidian",
+)
+_INHERITED_ENVIRONMENT = ("HOME", "PATH", "TMPDIR", "TZ")
+
+
+class CoreError(Exception):
+    """The core refused a request or failed."""
+
+    def __init__(self, code: str, message: str) -> None:
+        """Keep the core's error code next to its message."""
+        super().__init__(f"{code}: {message}")
+        self.code = code
+
+
+class VaultChangedError(CoreError):
+    """The vault changed since it was read, or another writer holds the lock."""
+
+
+def find_core_home() -> Path:
+    """Return the bundled core, or the submodule in a source checkout."""
+    for candidate in _CORE_HOME_CANDIDATES:
+        if (candidate / "scripts" / "claude-obsidian.py").is_file():
+            return candidate
+    raise CoreError("CORE_MISSING", "claude-obsidian is missing; run `git submodule update --init`")
+
+
+class Core:
+    """One vault, operated through the claude-obsidian command line."""
+
+    def __init__(
+        self,
+        vault: Path,
+        *,
+        home: Path | None = None,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    ) -> None:
+        """Bind the core to `vault` without touching the disk."""
+        self.vault = vault
+        self.home = home or find_core_home()
+        self.timeout = timeout
+
+    def init(self) -> bool:
+        """Create the vault. Return False if it already exists."""
+        if (self.vault / ".claude-obsidian.json").exists():
+            return False
+        stamp = [
+            "--operation-id",
+            f"init-{secrets.token_hex(4)}",
+            "--generated-at",
+            datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        ]
+        plan = self._cli("init", str(self.vault), *stamp)
+        approval = ["--approved-plan-sha256", plan["approved_plan_sha256"], "--apply"]
+        self._cli("init", str(self.vault), *stamp, *approval)
+        return True
+
+    def doctor(self) -> dict[str, Any]:
+        """Report whether the vault is ready to use."""
+        return self._cli("doctor", "--vault", str(self.vault))
+
+    def lint(self) -> dict[str, Any]:
+        """Run the deterministic, read-only health check."""
+        return self._cli("lint", "--vault", str(self.vault))
+
+    def inspect(self, bundle: Mapping[str, Any], *, workflow: bool = False) -> dict[str, Any]:
+        """Validate a transaction bundle without writing anything."""
+        return self._with_bundle(bundle, "inspect", workflow=workflow)
+
+    def apply(
+        self, bundle: Mapping[str, Any], approval_sha256: str, *, workflow: bool = False
+    ) -> dict[str, Any]:
+        """Apply the exact bundle that `inspect` approved."""
+        approval = ("--approved-plan-sha256", approval_sha256)
+        return self._with_bundle(bundle, "apply", *approval, workflow=workflow)
+
+    def script(self, name: str, *arguments: str) -> str:
+        """Run one of the core's helper scripts against the vault."""
+        return self._run(name, ["--vault", str(self.vault), *arguments])
+
+    @staticmethod
+    def environment() -> dict[str, str]:
+        """Return the few variables the core needs, so it never sees our secrets."""
+        inherited = {key: os.environ[key] for key in _INHERITED_ENVIRONMENT if key in os.environ}
+        return {**inherited, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
+
+    def _with_bundle(
+        self, bundle: Mapping[str, Any], action: str, *arguments: str, workflow: bool
+    ) -> dict[str, Any]:
+        with tempfile.TemporaryDirectory(prefix="wikiport-") as directory:
+            path = Path(directory) / "bundle.json"
+            path.write_text(json.dumps(bundle), encoding="utf-8")
+            command = "workflow" if workflow else "transaction"
+            return self._cli(command, action, str(path), "--vault", str(self.vault), *arguments)
+
+    def _cli(self, *arguments: str) -> dict[str, Any]:
+        output = self._run("claude-obsidian.py", arguments)
+        try:
+            result = json.loads(output)
+        except json.JSONDecodeError as error:
+            raise CoreError("CORE_OUTPUT", "the core returned invalid JSON") from error
+        if not isinstance(result, dict):
+            raise CoreError("CORE_OUTPUT", "the core returned an unexpected result")
+        return result
+
+    def _run(self, script: str, arguments: Sequence[str]) -> str:
+        command = [sys.executable, "-I", str(self.home / "scripts" / script), *arguments]
+        try:
+            process = subprocess.run(  # noqa: S603 - fixed program, no shell
+                command,
+                capture_output=True,
+                check=False,
+                encoding="utf-8",
+                env=self.environment(),
+                timeout=self.timeout,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise CoreError("CORE_TIMEOUT", f"no result after {self.timeout:g} seconds") from error
+        if process.returncode == 0 or (process.returncode == 1 and process.stdout.strip()):
+            return process.stdout
+        raise self._error(process.returncode, process.stderr)
+
+    def _error(self, exit_code: int, stderr: str) -> CoreError:
+        lines = [line for line in stderr.splitlines() if line.strip()]
+        last = lines[-1].removeprefix("ERR ") if lines else f"exit code {exit_code}"
+        code, separator, message = last.partition(": ")
+        if not separator or not code.replace("_", "").isalnum() or not code.isupper():
+            code, message = "CORE_FAILED", last
+        message = message.replace(str(self.vault), "<vault>")
+        kind = VaultChangedError if exit_code == EXIT_VAULT_CHANGED else CoreError
+        return kind(code, message)

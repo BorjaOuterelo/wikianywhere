@@ -32,6 +32,8 @@ flowchart LR
   your server, so a phone can use them too.
 - **Few calls.** A search returns the passages themselves, so many questions take one
   call. Reading several notes also takes one.
+- **The same behavior, tested.** 176 of claude-obsidian's own tests also run through
+  wikiport's tools, and must end the same way. See [conformance](docs/conformance.md).
 - **Changes that you can check.** Claude previews every change. The server applies
   exactly that preview, all or nothing, and refuses if a file has changed since.
 - **Sources you can trace.** Raw sources are never edited, and a ledger links each

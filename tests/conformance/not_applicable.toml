@@ -1,0 +1,275 @@
+# Upstream tests that can't run through wikiport's tools, and why.
+
+[[group]]
+reason = "The server picks the ID of an operation, and an approval belongs to one stored preview. A request can't mix them up."
+tests = [
+  "cli_mode:ModeCliTests.test_apply_requires_exact_reviewed_plan",
+  "transaction:test_operation_id_cannot_hide_different_bundle",
+  "workflow:WorkflowTests.test_changed_bundle_and_wrong_approval_do_not_mutate",
+  "workflow:WorkflowTests.test_reused_operation_id_with_another_type_is_operation_id_reused",
+]
+
+[[group]]
+reason = "The server writes the log, the ledgers, the addresses and the preconditions. A request can't get them wrong."
+tests = [
+  "ledgers:test_atomic_ingest_validates_planned_raw_evidence",
+  "transaction:test_address_allocation_is_one_transaction",
+  "transaction:test_address_detection_is_limited_to_frontmatter",
+  "transaction:test_approved_expanded_plan_binds_managed_metadata",
+  "transaction:test_corrupt_address_map_and_exhausted_counter_are_rejected",
+  "transaction:test_duplicate_or_unterminated_frontmatter_address_is_rejected",
+  "transaction:test_operation_types_enforce_least_privilege_path_contracts",
+  "transaction:test_read_preconditions_are_bound_into_plan_approval",
+  "workflow:WorkflowTests.test_batch_log_requires_a_real_iso_calendar_date",
+  "workflow:WorkflowTests.test_empty_log_or_hot_context_is_incomplete",
+  "workflow:WorkflowTests.test_generic_scope_is_not_reclassified_as_a_named_workflow",
+  "workflow:WorkflowTests.test_hot_limit_and_preserved_log_history",
+  "workflow:WorkflowTests.test_ingest_requires_a_source_and_a_real_ledger_change",
+  "workflow:WorkflowTests.test_seeded_log_accepts_entry_below_its_title_and_preserves_history",
+  "workflow:WorkflowTests.test_storage_valid_is_distinct_from_workflow_complete",
+  "workflow:WorkflowTests.test_workflow_rejects_list_valued_mode_without_traceback",
+]
+
+[[group]]
+reason = "Reads a bundle or draft from the server's disk. A chat sends its text in the request."
+tests = [
+  "transaction:test_binary_content_file_is_hash_checked_and_create_only",
+  "transaction:test_bundle_files_are_bounded_regular_and_no_follow",
+  "transaction:test_every_write_requires_a_canonical_precondition",
+  "transaction:test_fifo_targets_and_retained_paths_fail_without_blocking",
+  "transaction:test_paths_require_nfc_and_file_bundles_reject_duplicate_json_keys",
+  "workflow:WorkflowTests.test_available_original_draft_cannot_mask_completed_target_drift",
+  "workflow:WorkflowTests.test_completed_content_file_replay_after_disposable_draft_removed",
+  "workflow:WorkflowTests.test_completed_content_file_replay_does_not_ignore_available_draft_drift",
+  "workflow:WorkflowTests.test_completed_replay_corrupt_json_and_utf8_are_bounded_cli_errors",
+  "workflow:WorkflowTests.test_completed_replay_malformed_writes_are_structurally_rejected",
+  "workflow:WorkflowTests.test_content_file_is_frozen_and_drift_rejects_approval",
+  "workflow:WorkflowTests.test_content_file_requires_its_declared_hash",
+  "workflow:WorkflowTests.test_invalid_utf8_existing_log_is_a_bounded_api_and_cli_error",
+  "workflow:WorkflowTests.test_managed_address_inverse_does_not_hide_target_or_metadata_drift",
+  "workflow:WorkflowTests.test_managed_address_missing_draft_rejects_changed_request_and_input_hash",
+  "workflow:WorkflowTests.test_managed_address_missing_draft_replay_preserves_lf_crlf_and_existing_address",
+  "workflow:WorkflowTests.test_managed_link_address_missing_draft_replays",
+  "workflow:WorkflowTests.test_missing_draft_replay_never_follows_a_target_symlink",
+  "workflow:WorkflowTests.test_missing_draft_replay_rejects_changed_bundle_and_approval",
+  "workflow:WorkflowTests.test_missing_draft_replay_rejects_file_mode_drift",
+  "workflow:WorkflowTests.test_missing_draft_replay_rejects_target_and_other_result_drift",
+  "workflow:WorkflowTests.test_result_only_receipt_cannot_certify_missing_draft_and_absent_coupled_pages",
+]
+
+[[group]]
+reason = "Lowers a limit or replaces a function inside upstream's process. The tools run the core in a process of its own."
+tests = [
+  "capture:test_batch_budgets_are_preflighted_before_copy",
+  "lint_engine:LintEngineTests.test_oversized_ledger_error_names_the_code_and_capacity_recovery",
+  "lint_engine:ObsidianConformanceTests.test_hidden_leaf_file_is_classified_without_reading_payload",
+  "lint_engine:ObsidianConformanceTests.test_hidden_target_status_is_explicit_when_confined_checks_are_unavailable",
+  "lint_engine:ObsidianConformanceTests.test_provenance_ledger_read_uses_shared_capacity_constant",
+  "lint_engine:WikiEntrypointResolutionTests.test_parent_markdown_file_swap_is_a_controlled_fragment_failure",
+  "lint_engine:WikiEntrypointResolutionTests.test_scanned_markdown_file_swap_is_rejected_at_confined_open",
+  "transaction:test_casefold_aliases_and_bundle_collisions_fail_portably",
+  "transaction:test_mapping_bundle_is_a_deep_snapshot_before_hash_and_apply",
+  "transaction:test_product_runtime_and_declared_operation_scopes_are_enforced",
+  "transaction:test_transaction_size_limits_match_recovery_and_reject_nonregular_content",
+]
+
+[[group]]
+reason = "Crash recovery, locks and journals. The core does this on its own, below the tools."
+tests = [
+  "capture:test_direct_batch_rolls_back_as_one_transaction",
+  "ledgers:test_canonical_ledger_capacity_is_symmetric_and_legacy_is_recoverable",
+  "transaction:test_apply_runtime_namespaces_are_descriptor_anchored",
+  "transaction:test_audit_remediation_invariants_for_address_requests_content_file_prune_and_rollback",
+  "transaction:test_complete_result_reconstruction_rejects_existing_portable_alias",
+  "transaction:test_complete_result_reconstruction_uses_bounded_journal_validation",
+  "transaction:test_completed_replay_requires_bound_journal_and_bundle",
+  "transaction:test_corrupt_prior_result_hash_metadata_precedes_reuse_comparison",
+  "transaction:test_explicit_recovery_can_reap_stale_pid_reuse_lock",
+  "transaction:test_external_change_to_an_unapplied_target_rolls_back_and_unblocks",
+  "transaction:test_failure_rolls_back_every_write",
+  "transaction:test_force_stale_lock_does_not_reap_a_live_same_host_owner",
+  "transaction:test_force_stale_lock_keeps_the_age_gate_for_a_foreign_host_owner",
+  "transaction:test_force_stale_lock_reaps_dead_same_host_owner_before_stale_after",
+  "transaction:test_fresh_lock_survives_and_times_out",
+  "transaction:test_idempotent_replay_rejects_byte_and_mode_drift",
+  "transaction:test_legacy_canvas_catalog_journals_stay_recoverable",
+  "transaction:test_legacy_canvas_content_stays_recoverable",
+  "transaction:test_lock_helpers_handle_boot_id_flock_held_permission_error_and_sigterm_guard",
+  "transaction:test_lock_start_ticks_and_nonlocal_fstatfs_rejection",
+  "transaction:test_malformed_replay_and_recovery_state_are_controlled_errors",
+  "transaction:test_meta_managed_targets_rollback_inside_pinned_namespace",
+  "transaction:test_mutation_and_runtime_descriptors_do_not_leak",
+  "transaction:test_mutation_lock_release_and_reaping_ignore_replaced_external_alias",
+  "transaction:test_mutation_lock_serializes_across_meta_directory_replacement",
+  "transaction:test_never_started_write_stays_out_of_failed_or_interrupted_rollback",
+  "transaction:test_ownerless_mutation_lock_requires_explicit_force",
+  "transaction:test_parent_swap_cannot_redirect_a_later_write",
+  "transaction:test_prune_transactions_skips_active_and_pending_checkpoints_and_unbricks_cap",
+  "transaction:test_read_runtime_bytes_fails_closed_on_a_genuine_size_change",
+  "transaction:test_read_runtime_bytes_fails_closed_on_a_same_size_content_change",
+  "transaction:test_read_runtime_bytes_tolerates_a_single_external_mtime_touch",
+  "transaction:test_recover_interrupted_journal",
+  "transaction:test_recovery_always_correlates_and_validates_existing_results",
+  "transaction:test_recovery_conflicts_when_a_replace_target_was_deleted_externally",
+  "transaction:test_recovery_covers_orphan_and_finalization_windows",
+  "transaction:test_recovery_never_reads_a_replaced_external_operation",
+  "transaction:test_recovery_rejects_unbound_or_indirect_backups_before_any_write",
+  "transaction:test_recovery_skips_journal_writes_that_never_started",
+  "transaction:test_remove_operation_closes_directory_descriptors_before_rmdir",
+  "transaction:test_rollback_parent_swap_never_unlinks_outside_file",
+  "transaction:test_rolled_back_operation_can_be_retried",
+  "transaction:test_runtime_directory_cardinality_and_removal_are_bounded",
+  "transaction:test_runtime_removal_enumerates_through_a_fresh_descriptor",
+  "transaction:test_ten_concurrent_address_transactions_remain_consistent",
+  "transaction:test_write_cardinality_and_runtime_json_share_one_recovery_envelope",
+  "workflow:WorkflowTests.test_fifo_receipt_and_replay_log_never_block_workflow_apply",
+]
+
+[[group]]
+reason = "The capture queue is for scripts on the server."
+tests = [
+  "capture:test_audit_remediations_for_ipv6_ssrf_filenames_and_queue_edges",
+  "capture:test_cli_queue_json_arguments_reject_duplicate_keys",
+  "capture:test_concurrent_queue_writers_are_lossless_and_serialized",
+  "capture:test_explicit_queue_recovery_can_reap_stale_pid_reuse_lock",
+  "capture:test_ipv6_6to4_teredo_epub_sniff_and_queue_lock_close_before_rmdir",
+  "capture:test_nested_queue_lock_attempt_fails_promptly_without_leaking",
+  "capture:test_oversized_queue_primary_recovers_from_bounded_backup",
+  "capture:test_ownerless_queue_lock_requires_explicit_force",
+  "capture:test_queue_and_mutation_locks_share_the_vault_advisory_lock",
+  "capture:test_queue_atomic_file_replacement_never_writes_through_external_aliases",
+  "capture:test_queue_entry_count_is_bounded_before_mutation",
+  "capture:test_queue_failure_resume_and_crash_recovery",
+  "capture:test_queue_force_stale_lock_reaps_dead_same_host_owner",
+  "capture:test_queue_io_stays_on_pinned_runtime_across_directory_replacement",
+  "capture:test_queue_lifecycle_is_idempotent",
+  "capture:test_queue_list_is_strictly_read_only_and_prune_removes_terminal_entries",
+  "capture:test_queue_lock_is_process_held",
+  "capture:test_queue_lock_maps_advisory_lock_platform_errors",
+  "capture:test_queue_lock_release_and_reaping_ignore_replaced_external_alias",
+  "capture:test_queue_operations_do_not_leak_runtime_descriptors",
+  "capture:test_queue_primary_and_backup_symlinks_are_never_read",
+  "capture:test_queue_rejects_malformed_entries_and_mismatched_actions",
+  "capture:test_queue_write_and_read_limits_are_one_durable_contract",
+]
+
+[[group]]
+reason = "Plans or checks web addresses. The server never visits a website."
+tests = [
+  "capture:test_adapter_claims_are_honest",
+  "capture:test_aws_signed_urls_and_userinfo_are_rejected",
+  "capture:test_external_work_is_only_an_inert_plan",
+  "capture:test_public_host_validation_rejects_alternate_loopback_spellings",
+  "capture:test_url_privacy_policy_has_no_network_dependency",
+  "ledgers:test_malformed_url_origins_never_count_as_evidence",
+  "ledgers:test_non_scalar_url_text_is_a_validation_error_not_a_crash",
+]
+
+[[group]]
+reason = "Calls the ledger functions directly. test_evidence.py asks for the same rules through the tools."
+tests = [
+  "ledgers:test_claim_acceptance_requires_fresh_independent_support",
+  "ledgers:test_independence_cannot_override_duplicate_origin_or_content",
+  "ledgers:test_missing_freshness_synthetic_sources_and_malformed_evidence_fail_closed",
+  "ledgers:test_provenance_page_and_anchor_locations_must_resolve",
+  "ledgers:test_source_validation_and_staleness",
+  "ledgers:test_temporal_identity_and_contradiction_rules_fail_closed",
+]
+
+[[group]]
+reason = "Measures seconds. Here each request also runs upstream's original, so the times mean nothing."
+tests = [
+  "lint_engine:ParserScalingTests.test_adversarial_markdown_scans_are_linear",
+  "lint_engine:ParserScalingTests.test_container_state_marker_runs_are_linear",
+  "lint_engine:ParserScalingTests.test_large_prose_page_lints_quickly",
+  "lint_engine:ParserScalingTests.test_marker_run_line_lints_quickly_in_inbox_and_wiki",
+  "workflow:WorkflowTests.test_catalog_wikilink_scan_is_linear_and_matches_the_pattern",
+  "workflow:WorkflowTests.test_large_catalog_is_parsed_once_for_many_selected_pages",
+]
+
+[[group]]
+reason = "Setup and migration belong to the owner of the server, not to a chat."
+tests = [
+  "ledgers:test_migration_accepts_more_read_preconditions_than_writes",
+  "ledgers:test_migration_locked_recheck_rolls_back_and_allows_clean_retry",
+  "ledgers:test_migration_missing_fallback_never_masks_unsafe_existing_nodes",
+  "ledgers:test_migration_never_reads_a_symlinked_legacy_manifest",
+  "ledgers:test_migration_original_plan_rejects_uninspectable_locator",
+  "ledgers:test_migration_original_plan_rejects_unsafe_locator_state_changes",
+  "ledgers:test_migration_plan_changes_if_batch_locator_appears_before_apply",
+  "ledgers:test_migration_preserves_manifest_and_is_idempotent",
+  "ledgers:test_migration_preserves_unresolved_legacy_batch_as_manual_source",
+  "ledgers:test_migration_rejects_duplicate_json_object_keys",
+  "ledgers:test_migration_rejects_malformed_existing_canonical_ledgers",
+  "ledgers:test_migration_rejects_non_nfc_file_aliases_portably",
+  "ledgers:test_migration_rejects_non_object_or_lossy_legacy_manifest_records",
+  "ledgers:test_migration_rejects_non_scalar_legacy_paths_without_crashing",
+  "transaction:test_absent_init_transition_is_bound_to_the_reviewed_parent_object",
+  "transaction:test_existing_vault_identity_cannot_use_the_init_transition_escape_hatch",
+]
+
+[[group]]
+reason = "Lints the wiki folder without its vault, or passes an invalid type. The tool always checks the whole vault."
+tests = [
+  "lint_engine:LintEngineTests.test_datetime_audit_input_is_rejected",
+  "lint_engine:LintEngineTests.test_malformed_evidence_and_wiki_root_mode_report_findings",
+  "lint_engine:ObsidianConformanceTests.test_invalid_frontmatter_policy_fails_closed",
+  "lint_engine:WikiEntrypointResolutionTests.test_confined_markdown_read_preserves_bom_and_newline_semantics",
+  "lint_engine:WikiEntrypointResolutionTests.test_non_vault_parent_is_not_a_resolution_scope",
+  "lint_engine:WikiEntrypointResolutionTests.test_parent_gitignore_filters_ambiguity_by_canonical_path",
+  "lint_engine:WikiEntrypointResolutionTests.test_parent_hidden_target_keeps_hidden_classification",
+  "lint_engine:WikiEntrypointResolutionTests.test_parent_junction_surrogate_is_not_traversed_or_read",
+  "lint_engine:WikiEntrypointResolutionTests.test_parent_junction_surrogate_with_aliased_temporary_parent",
+  "lint_engine:WikiEntrypointResolutionTests.test_parent_markdown_ancestor_swap_cannot_supply_fragment",
+  "lint_engine:WikiEntrypointResolutionTests.test_parent_symlinks_and_outside_paths_are_rejected",
+  "lint_engine:WikiEntrypointResolutionTests.test_parent_targets_resolve_without_expanding_report_scope",
+  "lint_engine:WikiEntrypointResolutionTests.test_source_relative_target_wins_before_parent_vault_target",
+  "lint_engine:WikiEntrypointResolutionTests.test_wiki_relative_exclude_does_not_hide_parent_target",
+]
+
+[[group]]
+reason = "Calls a helper function directly. No tool is involved."
+tests = [
+  "capture:test_deletion_is_review_only",
+  "capture:test_metadata_sniffing_is_bounded_and_deterministic",
+  "ledgers:test_active_file_source_must_exist_and_match_its_hash",
+  "ledgers:test_claim_page_failure_cache_preserves_paths_and_is_local_to_one_call",
+  "ledgers:test_claim_page_reads_and_anchor_parses_are_cached_per_exact_path",
+  "ledgers:test_code_and_comment_examples_are_not_claim_anchors",
+  "ledgers:test_datetime_audit_inputs_are_rejected_explicitly",
+  "ledgers:test_independence_grouping_has_linear_identity_scan_bound",
+  "ledgers:test_independence_grouping_matches_all_pairs_oracle_and_is_order_independent",
+  "ledgers:test_optional_provenance_fields_are_strictly_typed",
+  "ledgers:test_stable_source_ids",
+  "ledgers:test_unindexed_anchor_page_is_a_validation_error_not_an_assertion",
+  "lint_engine:ContainerStateSemanticsTests.test_container_state_matches_hand_checked_values",
+  "lint_engine:GitignoreDisambiguationTests.test_safe_report_text_escapes_c1_bidi_separators_and_tags",
+  "lint_engine:ObsidianConformanceTests.test_large_malformed_bracket_run_emits_no_navigation",
+  "lint_engine:ObsidianConformanceTests.test_random_markdown_never_raises_in_scanners",
+  "transaction:test_validate_markdown_accepts_crlf_empty_eof_and_yaml_ellipsis",
+  "wiki_mode:test_cli_id_returns_timestamp",
+  "wiki_mode:test_cli_set_is_unavailable",
+  "wiki_mode:test_cli_templates_lists_six",
+  "wiki_mode:test_corrupted_config_fails_closed",
+  "wiki_mode:test_load_config_defaults_to_generic_when_absent",
+  "wiki_mode:test_load_existing_config",
+  "wiki_mode:test_mint_zettel_id_collision_resistance",
+  "wiki_mode:test_mint_zettel_id_format",
+  "wiki_mode:test_page_statuses_match_documented_list",
+  "wiki_mode:test_page_vocabulary_matches_the_documented_table",
+  "wiki_mode:test_routable_types_are_derived_not_restated",
+  "wiki_mode:test_routable_types_cannot_escape_the_page_vocabulary",
+  "wiki_mode:test_safe_name_strips_obsidian_link_syntax",
+  "wiki_mode:test_safe_name_strips_path_separators",
+  "wiki_mode:test_slugify",
+  "wiki_mode:test_slugify_extended_unicode",
+  "wiki_mode:test_unroutable_valid_type_is_distinguished_from_unknown_type",
+  "workflow:WorkflowTests.test_catalog_wikilink_handles_table_escaped_pipe_alias",
+]
+
+[[group]]
+reason = "Indexes files that already are in .raw/, or uses another inbox. The tool copies from inbox/ only."
+tests = [
+  "capture:test_configurable_visible_inbox",
+  "capture:test_visible_inbox_and_legacy_raw_compatibility",
+]

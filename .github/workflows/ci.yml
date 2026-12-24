@@ -114,12 +114,12 @@ jobs:
       - name: Start it as a user would
         run: |
           cp .env.example .env
+          mkdir vault  # before the first run, or Docker creates it as root
           {
             echo "PUID=$(id -u)"
             echo "PGID=$(id -g)"
             echo "WIKIANYWHERE_PASSWORD_HASH=$(echo 'only for this test' | docker compose run --rm -T wikianywhere hash-password)"
           } >> .env
-          mkdir vault
           docker compose run --rm wikianywhere init
           docker compose run --rm wikianywhere doctor
           docker compose up --detach --wait --wait-timeout 90

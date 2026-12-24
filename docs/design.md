@@ -1,0 +1,112 @@
+# wikiport design
+
+Status: accepted for 0.1.0 · 2026-12-24
+
+## Problem
+
+[claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian) turns a folder
+of Markdown into an LLM wiki, following
+[Andrej Karpathy's pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
+It is a local plugin: its skills run Python commands on the machine that holds
+the vault. claude.ai and the Claude phone app can't reach that machine, and a
+computer at home is not always on.
+
+wikiport runs the same core on an always-on host, such as a NAS, and exposes it
+as one remote MCP server. Every Claude app uses the same tools, the same skills
+and the same write checks.
+
+## Goals
+
+- One path for every client. Claude Code uses the server too, so there is one
+  writer and one behavior.
+- Keep claude-obsidian's guarantees: preview before apply, hash checks,
+  create-only raw sources, recoverable writes.
+- Safe to expose to the internet by default.
+- Few calls per task. A question should take two or three tool calls.
+- Plain Markdown on your disk. Removing wikiport leaves a normal vault.
+
+## Non-goals
+
+- Replacing claude-obsidian. We vendor it unmodified and send fixes upstream.
+- Syncing files. Syncthing already does this well.
+- Multiple users. One server serves one owner and one vault.
+- Fetching web pages or parsing PDFs on the server. Claude does that and sends text.
+
+## Architecture
+
+```text
+claude.ai · phone · Desktop ─┐  HTTPS (tunnel)
+Claude Code ─────────────────┴─► wikiport ─► claude-obsidian core ─► vault/
+                                 │ OAuth       (subprocess)           ▲
+                                 │ tools                              │ Syncthing
+                                 └ skills                  Obsidian on your PC
+```
+
+| Module | Responsibility |
+|---|---|
+| `config` | Read and validate settings; refuse unsafe combinations |
+| `core` | Run the vendored CLI and turn its exit codes into typed errors |
+| `vault` | Bounded, confined reads |
+| `search` | Keep the core's BM25 index fresh and query it |
+| `changes` | Turn a small change request into a transaction bundle; hold previews |
+| `auth` | OAuth login for one owner, plus static tokens |
+| `server` | Define the MCP tools and attach the skills |
+| `app` | Assemble the HTTP application |
+| `cli` | `serve`, `stdio`, `init`, `hash-password`, `doctor` |
+
+## Tools
+
+| Tool | Writes | Purpose |
+|---|---|---|
+| `wiki_overview` | no | Hot cache, index, mode and health in one call |
+| `search_wiki` | no | Ranked passages from the core's BM25 index |
+| `read_notes` | no | Several files in one call, each with its SHA-256 |
+| `list_notes` | no | Paths under `wiki/`, `inbox/` or `.raw/` |
+| `lint_wiki` | no | The core's deterministic lint report |
+| `get_workflow` | no | Skill text, for chats that can't load MCP skills |
+| `preview_change` | no | Validate one save, ingest or lint fix and return a plan |
+| `apply_change` | yes | Apply exactly the plan that was previewed |
+
+### What the server does for the model
+
+A chat can't compute SHA-256 or generate canonical IDs, and resending whole
+files wastes context. `preview_change` therefore accepts:
+
+- `content` for new files, or `edits` (exact find and replace) for existing ones;
+- `log_entry`, placed above the existing entries;
+- source and claim records without IDs, hashes or timestamps, which the server
+  fills in and merges into the ledgers.
+
+The core still validates the finished bundle. wikiport adds convenience, never
+an exception to the core's rules.
+
+### Preview and apply
+
+1. `preview_change` builds the bundle, runs the core's `workflow inspect` and
+   stores it under the returned `approval_sha256`. Nothing is written.
+2. Claude shows the summary to the user.
+3. `apply_change(approval_sha256)` runs `workflow apply` with that hash.
+
+If a file changed in between, the core exits 75 and nothing is written. Previews
+are kept in memory, expire after 30 minutes and are limited in number.
+
+## Skills
+
+The server ships `wiki-ingest`, `wiki-query`, `save` and `wiki-lint` over the
+[Skills extension](https://modelcontextprotocol.io/extensions/skills/overview).
+They are adapted from claude-obsidian: the judgment is the same, and the shell
+commands become tool calls. `upstream.json` records the hash of each original,
+and a test fails when upstream changes one, so an upgrade can't silently drift.
+
+claude-obsidian's agents don't travel over MCP. They are optional read-only
+helpers, so the skills process sources one at a time instead.
+
+## Security
+
+See the [threat model](threat-model.md). In short: no unauthenticated mode on a
+public address, OAuth with PKCE, hashed credentials at rest, separate read and
+write scopes, and no tool that can delete a file or run a command.
+
+## Decisions
+
+Recorded in [`docs/adr`](adr/README.md).

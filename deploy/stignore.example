@@ -1,0 +1,8 @@
+// Copy to .stignore in the vault on every device. Syncthing never syncs this file.
+// The search index and transaction files belong to the server.
+/.vault-meta
+// Window layout differs on every device.
+/.obsidian/workspace.json
+/.obsidian/workspace-mobile.json
+(?d).DS_Store
+(?d)Thumbs.db

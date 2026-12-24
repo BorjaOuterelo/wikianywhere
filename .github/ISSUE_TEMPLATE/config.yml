@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Problem with the knowledge method or a local skill
+    url: https://github.com/AgriciDaniel/claude-obsidian/issues
+    about: The core is a separate project. Report its problems there.

@@ -75,6 +75,11 @@ class Settings:
         """The address people paste into Claude."""
         return f"{self.public_url}/mcp"
 
+    @property
+    def auth_database(self) -> Path:
+        """Where sign-ins are stored."""
+        return self.state_dir / "auth.sqlite3"
+
     def require_credentials(self) -> None:
         """Refuse to serve HTTP without a way to sign in."""
         if not self.password_hash and not self.token_hash:

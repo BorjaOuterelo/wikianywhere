@@ -50,6 +50,7 @@ class AuthStore:
 
     def __init__(self, path: Path) -> None:
         """Open or create the database at `path`."""
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
         path.chmod(0o600)
         self._database = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
@@ -123,6 +124,12 @@ class AuthStore:
     def revoke_grant(self, grant_id: str) -> None:
         """Delete every token that came from one sign-in."""
         self._database.execute("DELETE FROM tokens WHERE grant_id = ?", (grant_id,))
+
+    def revoke_all(self) -> int:
+        """Delete every token and return how many grants ended."""
+        [(grants,)] = self._database.execute("SELECT COUNT(DISTINCT grant_id) FROM tokens")
+        self._database.execute("DELETE FROM tokens")
+        return int(grants)
 
     def prune_tokens(self, now: float) -> None:
         """Delete expired tokens."""

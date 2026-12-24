@@ -81,7 +81,7 @@ select = ["A", "B", "C4", "D1", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "R
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "evals", "docs/images"]
+files = ["src", "tests", "evals", "docs"]
 exclude = ["^vendor/"]
 
 [tool.pytest.ini_options]

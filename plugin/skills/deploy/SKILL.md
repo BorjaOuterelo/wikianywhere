@@ -6,14 +6,14 @@ description: "Set up, check or upgrade a wikianywhere server on a NAS, a home se
 # Deploy wikianywhere
 
 Help the user run wikianywhere on a machine that stays on, then connect Claude to it.
-The full guide is https://github.com/BorjaOuterelo/wikianywhere/blob/main/docs/deployment.md.
-Read it before the first command.
+The full guide is [references/deployment.md](references/deployment.md). Read it before the
+first command.
 
 ## Rules
 
 - Find out where it will run, how to reach that machine, whether Docker Compose is
   there, and which public address to use: Tailscale Funnel without a domain, or a
-  Cloudflare Tunnel with one. Ask only for what you can't check.
+  Cloudflare Tunnel or the NAS's own reverse proxy with one. Ask only for what you can't check.
 - Say what a command changes before you run it on another machine. Ask before
   anything that uses `sudo` or makes the server reachable from the internet.
 - Never ask for the password, an auth key or a tunnel token in the chat. Give the

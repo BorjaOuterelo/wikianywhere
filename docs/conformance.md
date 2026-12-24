@@ -19,8 +19,10 @@ pinned submodule, so an upgrade brings new expectations with it.
 - After a page changes, upstream's search skips the old passage until someone rebuilds the
   index. wikiport rebuilds it, because nobody is there to do it by hand.
 - Skills use tools instead of shell commands, and work on one source at a time.
-- Only `save`, `wiki-ingest`, `wiki-query` and `wiki-lint` are served. The rest of
-  upstream's skills need a shell or Obsidian.
+- `wiki-retrieve` and `wiki-cli` aren't served. The server keeps the index fresh itself,
+  and its read tools replace reading through the Obsidian app.
+- Setup and adoption (`init`, `adopt`), Git checkpoints and recovery belong to the owner of
+  the server, not to a chat.
 - Upstream's prompt evaluation packet scores answers about its own skill files, so it
   doesn't apply to ours. The forward scenarios cover the same risks.
 

@@ -3,7 +3,21 @@
 from pathlib import Path
 from typing import Literal, get_args
 
-SkillName = Literal["wiki-ingest", "wiki-query", "save", "wiki-lint"]
+SkillName = Literal[
+    "wiki",
+    "wiki-ingest",
+    "wiki-query",
+    "save",
+    "wiki-lint",
+    "wiki-mode",
+    "wiki-fold",
+    "autoresearch",
+    "think",
+    "canvas",
+    "obsidian-bases",
+    "obsidian-markdown",
+    "defuddle",
+]
 SKILL_NAMES: tuple[SkillName, ...] = get_args(SkillName)
 
 

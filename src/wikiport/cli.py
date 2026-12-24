@@ -1,0 +1,141 @@
+"""The `wikiport` command."""
+
+import argparse
+import getpass
+import secrets
+import sys
+from collections.abc import Callable, Sequence
+
+import uvicorn
+
+from wikiport import __version__
+from wikiport.app import build_app
+from wikiport.auth.passwords import hash_password
+from wikiport.auth.store import hash_token
+from wikiport.config import ConfigError, Settings
+from wikiport.core import Core, CoreError
+from wikiport.server import build_server
+from wikiport.vault import Vault
+
+MIN_PASSWORD_LENGTH = 12
+
+
+class CommandError(Exception):
+    """The command can't continue. The message says what to do."""
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+    """Run one command and return its exit code."""
+    command: Callable[[], int] = _parser().parse_args(arguments).run
+    try:
+        return command()
+    except (CommandError, ConfigError, CoreError) as error:
+        print(f"wikiport: {error}", file=sys.stderr)
+        return 1
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="wikiport",
+        description="Serve your Obsidian LLM wiki to every Claude app.",
+        epilog="Settings come from WIKIPORT_* environment variables. See docs/configuration.md.",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    commands = parser.add_subparsers(required=True, metavar="COMMAND")
+    for name, run, summary in (
+        ("serve", _serve, "serve the wiki over HTTP, with sign-in"),
+        ("stdio", _stdio, "serve the wiki to a local app over standard input and output"),
+        ("init", _init, "add the wiki folders to a new or existing vault"),
+        ("doctor", _doctor, "check the settings and the vault"),
+        ("hash-password", _hash_password, "hash the password you will sign in with"),
+        ("create-token", _create_token, "create an access token for apps without a browser"),
+    ):
+        commands.add_parser(name, help=summary, description=summary).set_defaults(run=run)
+    return parser
+
+
+def _serve() -> int:
+    settings = Settings.from_environment()
+    settings.require_credentials()
+    _ready_core(settings)
+    print(f"wikiport {__version__}: add {settings.mcp_url} to Claude as a custom connector")
+    # Access logs would record login links, so they stay off.
+    uvicorn.run(
+        build_app(settings),
+        host=settings.host,
+        port=settings.port,
+        access_log=False,
+        proxy_headers=False,
+        server_header=False,
+    )
+    return 0
+
+
+def _stdio() -> int:
+    settings = Settings.from_environment()
+    core = _ready_core(settings)
+    build_server(core, Vault(settings.vault, folders=settings.folders)).run("stdio")
+    return 0
+
+
+def _init() -> int:
+    settings = Settings.from_environment()
+    if Core(settings.vault).init():
+        print(f"The wiki is ready in {settings.vault}")
+    else:
+        print(f"{settings.vault} is already a wiki; nothing changed")
+    return 0
+
+
+def _doctor() -> int:
+    settings = Settings.from_environment()
+    core = Core(settings.vault)
+    checks: tuple[tuple[str, Callable[[], object]], ...] = (
+        ("credentials", settings.require_credentials),
+        ("vault", lambda: _healthy(core)),
+        ("notes", lambda: core.lint()["summary"]),
+    )
+    failed = False
+    for name, check in checks:
+        try:
+            check()
+        except (CommandError, ConfigError, CoreError) as error:
+            failed = True
+            print(f"FAIL {name}: {error}")
+        else:
+            print(f"ok   {name}")
+    print(f"     address for Claude: {settings.mcp_url}")
+    return int(failed)
+
+
+def _hash_password() -> int:
+    if sys.stdin.isatty():
+        password = getpass.getpass("Password: ")
+        if getpass.getpass("Again: ") != password:
+            raise CommandError("the passwords don't match")
+    else:
+        password = sys.stdin.readline().rstrip("\r\n")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise CommandError(f"use at least {MIN_PASSWORD_LENGTH} characters")
+    print(hash_password(password))
+    return 0
+
+
+def _create_token() -> int:
+    token = secrets.token_urlsafe(32)
+    print(f"Token: {token}")
+    print(f"WIKIPORT_TOKEN_HASH: {hash_token(token)}")
+    return 0
+
+
+def _ready_core(settings: Settings) -> Core:
+    if not (settings.vault / "wiki").is_dir():
+        raise CommandError(f"{settings.vault} is not a wiki yet: run `wikiport init` first")
+    return Core(settings.vault)
+
+
+def _healthy(core: Core) -> None:
+    report = core.doctor()
+    if not report["ok"]:
+        failing = [name for name, passed in report["checks"].items() if not passed]
+        raise CommandError(f"these checks failed: {', '.join(failing)}")

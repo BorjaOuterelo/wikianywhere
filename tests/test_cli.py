@@ -1,0 +1,131 @@
+import io
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from wikiport import __version__
+from wikiport.auth.passwords import verify_password
+from wikiport.auth.store import hash_token
+from wikiport.cli import main
+
+
+@pytest.fixture(autouse=True)
+def settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    for name in [name for name in os.environ if name.startswith("WIKIPORT_")]:
+        monkeypatch.delenv(name)
+    monkeypatch.setenv("WIKIPORT_VAULT", str(tmp_path / "vault"))
+    monkeypatch.setenv("WIKIPORT_STATE_DIR", str(tmp_path / "state"))
+
+
+def test_version(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as finished:
+        main(["--version"])
+
+    assert finished.value.code == 0
+    assert __version__ in capsys.readouterr().out
+
+
+def test_init_creates_the_vault_once(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    assert main(["init"]) == 0
+    assert (tmp_path / "vault/wiki/index.md").is_file()
+    assert main(["init"]) == 0
+    assert "already" in capsys.readouterr().out
+
+
+def test_init_keeps_existing_notes(tmp_path: Path) -> None:
+    (tmp_path / "vault").mkdir()
+    (tmp_path / "vault/Diary.md").write_text("mine")
+
+    assert main(["init"]) == 0
+    assert (tmp_path / "vault/Diary.md").read_text() == "mine"
+
+
+def test_hash_password_prints_only_the_hash(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("sys.stdin", io.StringIO("correct horse battery\n"))
+
+    assert main(["hash-password"]) == 0
+
+    assert verify_password("correct horse battery", capsys.readouterr().out.strip())
+
+
+def test_short_passwords_are_refused(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("sys.stdin", io.StringIO("short\n"))
+
+    assert main(["hash-password"]) == 1
+    assert "12 characters" in capsys.readouterr().err
+
+
+def test_create_token_prints_a_token_and_its_hash(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["create-token"]) == 0
+
+    lines = dict(line.split(": ", 1) for line in capsys.readouterr().out.splitlines())
+    assert hash_token(lines["Token"]) == lines["WIKIPORT_TOKEN_HASH"]
+
+
+def test_doctor_passes_on_a_ready_server(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WIKIPORT_TOKEN_HASH", "a" * 64)
+    main(["init"])
+
+    assert main(["doctor"]) == 0
+    assert "FAIL" not in capsys.readouterr().out
+
+
+def test_doctor_names_what_is_wrong(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["doctor"]) == 1
+
+    output = capsys.readouterr().out
+    assert "FAIL credentials" in output
+    assert "FAIL vault" in output
+
+
+def test_serve_explains_a_missing_vault(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WIKIPORT_TOKEN_HASH", "a" * 64)
+
+    assert main(["serve"]) == 1
+    assert "wikiport init" in capsys.readouterr().err
+
+
+def test_bad_settings_exit_with_a_message(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WIKIPORT_PORT", "many")
+
+    assert main(["doctor"]) == 1
+    assert "WIKIPORT_PORT" in capsys.readouterr().err
+
+
+def test_stdio_speaks_mcp(tmp_path: Path) -> None:
+    main(["init"])
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-11-25",
+            "capabilities": {},
+            "clientInfo": {"name": "test", "version": "1"},
+        },
+    }
+
+    process = subprocess.run(
+        [sys.executable, "-m", "wikiport", "stdio"],
+        input=json.dumps(request) + "\n",
+        capture_output=True,
+        check=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert json.loads(process.stdout.splitlines()[0])["result"]["serverInfo"]["name"] == "wikiport"

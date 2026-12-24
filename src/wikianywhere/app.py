@@ -1,9 +1,10 @@
 """Assemble the HTTP application: MCP endpoint, OAuth endpoints and login page."""
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, closing
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.transport_security import TransportSecuritySettings
@@ -22,6 +23,9 @@ from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
 
 MAX_PUBLIC_BODY = 64 * 1024
+MAX_LOGGED_PATH = 80
+
+requests = logging.getLogger("wikianywhere.requests")
 
 
 def build_app(settings: Settings) -> Starlette:
@@ -66,6 +70,8 @@ def build_app(settings: Settings) -> Starlette:
         ),
     )
     app.add_middleware(LimitBody)
+    app.add_middleware(IgnoreFinalSlash)
+    app.add_middleware(LogRequests)
     serve = app.router.lifespan_context
 
     @asynccontextmanager
@@ -76,6 +82,47 @@ def build_app(settings: Settings) -> Starlette:
 
     app.router.lifespan_context = lifespan
     return app
+
+
+class LogRequests:
+    """Log the method, path and status of each request.
+
+    Queries, headers and bodies can hold login links, tokens and notes, so they stay out.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        """Observe `app`."""
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Log the answer when it starts, except to health checks."""
+
+        async def observe(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                path = quote(scope["path"][:MAX_LOGGED_PATH], safe="/.-_")[:MAX_LOGGED_PATH]
+                requests.info("%s %s %s", scope["method"], path, message["status"])
+            await send(message)
+
+        quiet = scope["type"] != "http" or scope["path"] == "/healthz"
+        await self._app(scope, receive, send if quiet else observe)
+
+
+class IgnoreFinalSlash:
+    """Treat `/mcp/` as `/mcp`.
+
+    The framework would redirect to an http address, because the tunnel or proxy ends HTTPS.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        """Wrap `app`."""
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Pass the request on under the address without the slash."""
+        if scope["type"] == "http" and scope["path"].rstrip("/"):
+            path = scope["path"].rstrip("/")
+            scope = {**scope, "path": path, "raw_path": path.encode()}
+        await self._app(scope, receive, send)
 
 
 class LimitBody:

@@ -151,6 +151,10 @@ docker compose --profile YOUR-PROFILE up -d
 
 Start with `docker compose logs wikianywhere` and `docker compose run --rm wikianywhere doctor`.
 
+The log shows the method, path and result of each request, never keys, login links or notes.
+When you connect an app, look for `POST /register 201`, `POST /token 200` and then `POST /mcp 200`.
+If you see `POST / 404`, the address in the app is missing `/mcp` at the end.
+
 | Symptom | Likely cause |
 | --- | --- |
 | Permission denied on `/vault` | `PUID` and `PGID` don't own `VAULT_PATH` |

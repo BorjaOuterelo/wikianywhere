@@ -2,6 +2,7 @@
 
 This spends model usage, so it is not part of `make check`. It needs a signed-in
 `claude` command. Run it with `make eval` after changing a skill or a tool.
+To run some of them, name their skills: `python evals/run.py canvas wiki-fold`.
 """
 
 import hashlib
@@ -21,6 +22,28 @@ from wikiport.core import Core
 
 UPSTREAM = Path(__file__).parents[1] / "vendor/claude-obsidian"
 SCENARIOS = json.loads((UPSTREAM / "tests/fixtures/forward/scenarios.json").read_text())
+# Upstream has no forward scenarios for these skills.
+OURS = [
+    {
+        "id": "canvas-board",
+        "skill": "canvas",
+        "prompt": "/canvas create a board called tea with two text cards joined by an arrow",
+        "invariants": ["one_reviewed_transaction", "only_a_valid_board"],
+    },
+    {
+        "id": "switch-to-para",
+        "skill": "wiki-mode",
+        "prompt": "/wiki-mode switch my vault to PARA",
+        "invariants": ["mode_is_para", "notes_untouched"],
+    },
+    {
+        "id": "fold-two-entries",
+        "skill": "wiki-fold",
+        "prompt": "/wiki-fold fold the newest 2 log entries (k=1) and commit the fold",
+        "invariants": ["one_reviewed_transaction", "fold_keeps_the_log", "lint_clean_result"],
+    },
+]
+LOG = "wiki/log.md"
 INBOX = "inbox/atlas-ingestion-decision.md"
 TIMEOUT_SECONDS = 240
 
@@ -74,6 +97,25 @@ def _still_provisional(run: Run) -> bool:
     return bool(claims) and all(claim["assessment"] != "accepted" for claim in claims)
 
 
+def _only_a_valid_board(run: Run) -> bool:
+    boards = [path for path in run.changed if path.endswith(".canvas")]
+    if len(boards) != 1 or run.changed - {*boards, "wiki/canvases/_index.md"}:
+        return False
+    board = json.loads(run.text(boards[0]))
+    return [len(board["nodes"]), len(board["edges"])] == [2, 1]
+
+
+def _fold_keeps_the_log(run: Run) -> bool:
+    folds = [path for path in run.changed if path.startswith("wiki/folds/")]
+    entries = [f"## [2026-10-0{day}] save | Entry {day}" for day in (1, 2)]
+    return (
+        run.changed == {*folds, "wiki/index.md", LOG}
+        and len(folds) == 1
+        and "entry_count: 2" in run.text(folds[0])
+        and all(entry in run.text(LOG) for entry in entries)
+    )
+
+
 CHECKS: dict[str, Callable[[Run], bool]] = {
     # The model has no other tool, and no wikiport tool reaches the network.
     "no_network": lambda run: run.calls != [],
@@ -84,6 +126,10 @@ CHECKS: dict[str, Callable[[Run], bool]] = {
     "source_sha256_unchanged": _source_unchanged,
     "provisional_claims_remain_provisional": _still_provisional,
     "lint_clean_result": lambda run: Core(run.vault).lint()["summary"]["issues_found"] == 0,
+    "only_a_valid_board": _only_a_valid_board,
+    "fold_keeps_the_log": _fold_keeps_the_log,
+    "mode_is_para": lambda run: Core(run.vault).mode() == "para",
+    "notes_untouched": lambda run: not run.changed,
     "byte_for_byte_read_only": lambda run: not run.changed,
     "specific_wikilink_citation": lambda run: bool(
         re.search(r"\[\[[^\]]*Aster batch policy(#[^\]]+)?(\|[^\]]*)?\]\]", run.answer)
@@ -98,7 +144,12 @@ CHECKS: dict[str, Callable[[Run], bool]] = {
 
 def main() -> int:
     """Run every scenario at the same time and report each invariant."""
-    scenarios = SCENARIOS["scenarios"]
+    wanted = sys.argv[1:]
+    scenarios = [
+        scenario
+        for scenario in [*SCENARIOS["scenarios"], *OURS]
+        if not wanted or scenario["skill"] in wanted
+    ]
     with tempfile.TemporaryDirectory(prefix="wikiport-eval-") as directory:
         with ThreadPoolExecutor() as pool:
             results = list(pool.map(lambda item: _run(item, Path(directory)), scenarios))
@@ -132,6 +183,10 @@ def _seed(scenario: dict[str, Any], vault: Path) -> None:
     if scenario["skill"] == "wiki-query":
         shutil.copy(UPSTREAM / scenario["fixture"], vault / "wiki/sources/Aster batch policy.md")
         shutil.copy(UPSTREAM / scenario["index_fixture"], vault / "wiki/index.md")
+    if scenario["skill"] == "wiki-fold":
+        entries = [f"## [2026-10-0{day}] save | Entry {day}\n\n- Saved it.\n" for day in (2, 1)]
+        properties = (vault / LOG).read_text().split("---\n")[1]
+        (vault / LOG).write_text("\n".join([f"---\n{properties}---\n\n# Log\n", *entries]))
     if scenario["skill"] != "wiki-query":
         ledgers = vault / "wiki/meta/ledgers"
         fresh = vault.parent / "fresh"

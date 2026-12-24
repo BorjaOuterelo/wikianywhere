@@ -1,0 +1,12 @@
+{
+  "name": "wikiport",
+  "description": "Connect Claude Code to your own wikiport server",
+  "owner": { "name": "Borja Outerelo" },
+  "plugins": [
+    {
+      "name": "wikiport",
+      "source": "./plugin",
+      "description": "Use your self-hosted Obsidian LLM wiki, and get help deploying it"
+    }
+  ]
+}

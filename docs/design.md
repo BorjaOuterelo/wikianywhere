@@ -52,7 +52,7 @@ Claude Code ─────────────────┴─► wikipor
 | `auth` | OAuth login for one owner, plus static tokens |
 | `server` | Define the MCP tools and attach the skills |
 | `app` | Assemble the HTTP application |
-| `cli` | `serve`, `stdio`, `init`, `hash-password`, `doctor` |
+| `cli` | The `wikiport` command |
 
 ## Tools
 

@@ -20,3 +20,5 @@ subprocess for every core operation.
 - Each call pays for a Python start, a few hundred milliseconds at most.
 - Exit codes and JSON output are our contract, and integration tests cover them
   against the real core.
+- One exception: a small bridge script imports the core's function for stable source
+  IDs, because no command exposes it. It also runs in a subprocess.

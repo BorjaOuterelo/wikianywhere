@@ -1,5 +1,0 @@
-{
-  "mcpServers": {
-    "wiki": { "type": "http", "url": "${user_config.url}" }
-  }
-}

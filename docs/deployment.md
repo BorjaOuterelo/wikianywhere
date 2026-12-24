@@ -33,9 +33,12 @@ in `WIKIANYWHERE_FOLDERS`, so your other notes stay private.
 ## 2. Create the password and the wiki
 
 ```sh
-docker compose build
+docker compose pull wikianywhere
 docker compose run --rm wikianywhere hash-password
 ```
+
+The first command downloads the ready-made image, for Intel, AMD and ARM machines. To build it
+yourself instead, run `docker compose build`.
 
 Use a long password that you don't use elsewhere; this page will be on the internet.
 Put the hash in `WIKIANYWHERE_PASSWORD_HASH` in `.env`. Then:
@@ -157,7 +160,7 @@ Read the [release notes](https://github.com/BorjaOuterelo/wikianywhere/releases)
 
 ```sh
 git pull --recurse-submodules
-docker compose build
+docker compose pull wikianywhere
 docker compose run --rm wikianywhere doctor
 docker compose --profile YOUR-PROFILE up -d
 ```

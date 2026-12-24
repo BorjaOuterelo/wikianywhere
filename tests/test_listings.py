@@ -76,6 +76,17 @@ def test_the_plugin_explains_itself_with_example_prompts() -> None:
     assert len(re.findall(r"^- \"", examples, re.MULTILINE)) >= 3
 
 
+def test_the_plugin_leaves_the_server_address_to_each_user() -> None:
+    """The directory takes only fixed addresses, and every wikianywhere has its own."""
+    plugin = _read("plugin/.claude-plugin/plugin.json")
+    readme = (ROOT / "plugin/README.md").read_text()
+
+    assert not (ROOT / "plugin/.mcp.json").exists()
+    assert not {"mcpServers", "userConfig"} & plugin.keys()
+    assert "claude mcp add --transport http wiki https://YOUR-ADDRESS/mcp" in readme
+    assert "Add custom connector" in readme
+
+
 def test_the_plugin_brings_its_own_guide() -> None:
     """The directory forbids fetching instructions from elsewhere."""
     skill = (ROOT / "plugin/skills/deploy/SKILL.md").read_text()

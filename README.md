@@ -103,7 +103,7 @@ cd wikianywhere
 cp .env.example .env
 mkdir vault
 
-docker compose build
+docker compose pull wikianywhere
 docker compose run --rm wikianywhere hash-password   # put the result in .env
 docker compose run --rm wikianywhere init
 docker compose --profile tailscale up -d
@@ -125,8 +125,7 @@ claude mcp add wiki --env WIKIANYWHERE_VAULT="$WIKIANYWHERE_VAULT" -- "$PWD/.ven
 
 ### Claude Code plugin
 
-The plugin connects Claude Code to your server and adds a skill that helps you deploy
-and repair it:
+The plugin adds a skill that helps you deploy, connect and repair your server:
 
 ```
 /plugin install wikianywhere --marketplace BorjaOuterelo/wikianywhere

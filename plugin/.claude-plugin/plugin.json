@@ -1,14 +1,21 @@
 {
   "name": "wikianywhere",
   "displayName": "wikianywhere",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Use your self-hosted Obsidian LLM wiki, and get help deploying it",
-  "author": { "name": "Borja Outerelo" },
+  "author": {
+    "name": "Borja Outerelo"
+  },
   "homepage": "https://github.com/BorjaOuterelo/wikianywhere",
   "repository": "https://github.com/BorjaOuterelo/wikianywhere",
   "license": "MIT",
   "privacyPolicyUrl": "https://github.com/BorjaOuterelo/wikianywhere/blob/main/PRIVACY.md",
-  "keywords": ["obsidian", "llm-wiki", "knowledge-base", "self-hosted"],
+  "keywords": [
+    "obsidian",
+    "llm-wiki",
+    "knowledge-base",
+    "self-hosted"
+  ],
   "userConfig": {
     "url": {
       "type": "string",

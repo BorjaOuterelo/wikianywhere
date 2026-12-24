@@ -20,7 +20,7 @@ class VaultPathError(ValueError):
     """The path is not one that clients may read."""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Note:
     """The content of one file and the hash that identifies this version of it."""
 
@@ -29,7 +29,7 @@ class Note:
     sha256: str
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Entry:
     """One file in a listing."""
 
@@ -38,7 +38,7 @@ class Entry:
     modified: str
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Listing:
     """One page of files and how many there are in total."""
 

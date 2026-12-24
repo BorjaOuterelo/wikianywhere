@@ -1,0 +1,10 @@
+{
+  "project": "https://github.com/AgriciDaniel/claude-obsidian",
+  "version": "3.1.1",
+  "skills": {
+    "save": "fa04135f04da7e74a22c5f5444c038c1a4ffc85eca0517fcd52079c9bd53b0c5",
+    "wiki-ingest": "fd09a1f387740fc38fcff8d4c73f56b017a6ed3bed17a394dfe06c315e41f46c",
+    "wiki-lint": "9140db077b40082caab8c11c0b08ba522df20b6cb31ebaf5340af7a12e376859",
+    "wiki-query": "9e4b0cebfc70b045e212004345848686f5152a545e6149c7133f536d2744a97b"
+  }
+}

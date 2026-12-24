@@ -14,6 +14,8 @@ COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
 
 FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+# The MCP Registry checks that this matches the name in server.json.
+LABEL io.modelcontextprotocol.server.name="io.github.BorjaOuterelo/wikianywhere"
 COPY --from=build /build/.venv /build/.venv
 # The state folder is writable by any user ID, because a NAS may need its own.
 RUN mkdir /vault && mkdir -m 1777 /state

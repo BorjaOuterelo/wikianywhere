@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.BorjaOuterelo/wikianywhere",
+  "title": "wikianywhere",
+  "description": "Your self-hosted Obsidian LLM wiki, from every device. Search, read and safely edit notes.",
+  "version": "0.0.0",
+  "websiteUrl": "https://github.com/BorjaOuterelo/wikianywhere#quick-start",
+  "repository": {
+    "url": "https://github.com/BorjaOuterelo/wikianywhere",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/borjaouterelo/wikianywhere:0.0.0",
+      "runtimeHint": "docker",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--mount",
+          "description": "The folder that holds your wiki. Create a new wiki in it first with the init command.",
+          "value": "type=bind,src={vault},dst=/vault",
+          "isRequired": true,
+          "variables": {
+            "vault": {
+              "description": "Full path of the vault folder. User ID 1000 must be able to write to it.",
+              "format": "filepath",
+              "isRequired": true
+            }
+          }
+        }
+      ],
+      "packageArguments": [{ "type": "positional", "value": "stdio" }],
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

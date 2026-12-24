@@ -7,6 +7,8 @@
       "package-name": "wikianywhere",
       "include-component-in-tag": false,
       "extra-files": [
+        { "type": "json", "path": "server.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "server.json", "jsonpath": "$.packages[0].identifier" },
         { "type": "json", "path": "plugin/.claude-plugin/plugin.json", "jsonpath": "$.version" },
         { "type": "toml", "path": "uv.lock", "jsonpath": "$.package[?(@.name.value=='wikianywhere')].version" }
       ]

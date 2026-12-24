@@ -67,7 +67,7 @@ def test_the_pictures_match_their_source() -> None:
         f"{name}-{theme}.svg": source["draw"](name, theme)
         for name in source["PICTURES"]
         for theme in source["THEMES"]
-    }
+    } | {"icon.svg": source["icon"]()}
 
     assert {file.name: file.read_text() for file in images.glob("*.svg")} == drawn
 

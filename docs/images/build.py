@@ -259,8 +259,20 @@ def draw(name: str, theme: str) -> str:
     )
 
 
+def icon() -> str:
+    """Return the plugin's square icon: a few linked notes."""
+    colors = dict(zip(NAMES, THEMES["dark"].split(), strict=True))
+    style = "".join(f".f-{key}{{fill:#{value}}}" for key, value in colors.items())
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1024" height="1024">'
+        f"<style>{style}.s-muted{{stroke:#{colors['muted']};stroke-width:3.5}}</style>"
+        f'<rect width="200" height="200" class="f-base"/>{graph(102, 94, 1.2)}</svg>\n'
+    )
+
+
 def main() -> None:
-    """Write every picture."""
+    """Write every picture. The plugin's PNG icon is made from icon.svg with rsvg-convert."""
+    (HERE / "icon.svg").write_text(icon(), encoding="utf-8")
     for name in PICTURES:
         for theme in THEMES:
             (HERE / f"{name}-{theme}.svg").write_text(draw(name, theme), encoding="utf-8")

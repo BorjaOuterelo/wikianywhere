@@ -1,0 +1,14 @@
+# Send only what the image needs.
+*
+!LICENSE
+!NOTICE
+!README.md
+!pyproject.toml
+!uv.lock
+!src
+!vendor/claude-obsidian/claude_obsidian
+!vendor/claude-obsidian/config
+!vendor/claude-obsidian/scripts
+!vendor/claude-obsidian/templates
+!vendor/claude-obsidian/LICENSE
+**/__pycache__

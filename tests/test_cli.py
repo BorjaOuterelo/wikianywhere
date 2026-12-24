@@ -132,7 +132,7 @@ def test_stdio_speaks_mcp(tmp_path: Path) -> None:
     assert json.loads(process.stdout.splitlines()[0])["result"]["serverInfo"]["name"] == "wikiport"
 
 
-def test_sign_out_all_revokes_every_device(
+def test_disconnect_all_cancels_every_connection(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     (tmp_path / "state").mkdir()
@@ -140,13 +140,13 @@ def test_sign_out_all_revokes_every_device(
         store.save_token("phone", StoredToken("access", "grant-1", "claude", ["wiki:read"], 9e12))
         store.save_token("laptop", StoredToken("access", "grant-2", "code", ["wiki:read"], 9e12))
 
-        assert main(["sign-out-all"]) == 0
+        assert main(["disconnect-all"]) == 0
 
         assert store.token("phone", "access") is None
         assert store.token("laptop", "access") is None
     assert "2" in capsys.readouterr().out
 
 
-def test_sign_out_all_works_before_the_first_start(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["sign-out-all"]) == 0
+def test_disconnect_all_works_before_the_first_start(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["disconnect-all"]) == 0
     assert "0" in capsys.readouterr().out

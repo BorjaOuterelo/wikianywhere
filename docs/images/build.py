@@ -259,8 +259,28 @@ def draw(name: str, theme: str) -> str:
     )
 
 
+def icon() -> str:
+    """Return the plugin's square icon: a W and an A that share a line, drawn as linked notes."""
+    colors = dict(zip(NAMES, THEMES["dark"].split(), strict=True))
+    notes = [
+        *((20, 56, 11, "blue"), (49, 144, 11, "teal"), (78, 80, 11, "blue")),
+        *((107, 144, 11, "teal"), (143, 56, 15, "mauve"), (180, 144, 11, "peach")),
+        *((121.4, 108.8, 9, "peach"), (165.2, 108.8, 9, "peach")),
+    ]
+    dots = "".join(
+        f'<circle cx="{x}" cy="{y}" r="{r}" fill="#{colors[look]}"/>' for x, y, r, look in notes
+    )
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1024" height="1024">'
+        f'<rect width="200" height="200" fill="#{colors["base"]}"/>'
+        '<path d="M20 56L49 144L78 80L107 144L143 56L180 144M121.4 108.8H165.2" fill="none" '
+        f'stroke="#{colors["soft"]}" stroke-width="8" stroke-linejoin="round"/>{dots}</svg>\n'
+    )
+
+
 def main() -> None:
-    """Write every picture."""
+    """Write every picture. The plugin's PNG icon is made from icon.svg with rsvg-convert."""
+    (HERE / "icon.svg").write_text(icon(), encoding="utf-8")
     for name in PICTURES:
         for theme in THEMES:
             (HERE / f"{name}-{theme}.svg").write_text(draw(name, theme), encoding="utf-8")

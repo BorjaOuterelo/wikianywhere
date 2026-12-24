@@ -26,7 +26,8 @@ first command.
 1. Get the release and copy `.env.example` to `.env`.
 2. Set `VAULT_PATH`, `PUID`, `PGID` and `WIKIANYWHERE_PUBLIC_URL`. `PUID` and `PGID`
    must own the vault folder.
-3. The user runs `docker compose run --rm wikianywhere hash-password` and puts the
+3. Run `docker compose pull wikianywhere` to download the ready-made image. The user
+   then runs `docker compose run --rm wikianywhere hash-password` and puts the
    result in `.env`.
 4. Run `docker compose run --rm wikianywhere init`, then `doctor` the same way.
 5. Start it with the chosen profile, such as
@@ -34,7 +35,8 @@ first command.
 6. Check that `https://ADDRESS/healthz` answers from outside the home network and
    that `https://ADDRESS/mcp` answers 401 without a token.
 7. The user adds `https://ADDRESS/mcp` as a custom connector in Claude's settings
-   and signs in.
+   and signs in. For Claude Code, they run
+   `claude mcp add --transport http wiki https://ADDRESS/mcp`, then sign in with `/mcp`.
 
 ## When something fails
 

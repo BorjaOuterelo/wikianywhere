@@ -4,17 +4,39 @@ Use your own Obsidian LLM wiki from Claude, and get help putting it on a NAS or 
 
 wikianywhere is a server that you run yourself. It turns sources into linked Markdown notes with
 the method of [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian), and lets Claude
-search, read and change them over MCP. This plugin connects Claude to that server and adds a
-skill that helps you deploy, check and upgrade it. wikianywhere is an independent project.
+search, read and change them over MCP. This plugin adds a skill that helps you deploy, connect,
+check and upgrade that server. wikianywhere is an independent project.
 
 ## What you need
 
 - A wikianywhere server. If you don't have one, install the plugin and ask Claude to deploy it.
   You need a computer or NAS that stays on and runs Docker.
-- Its address, ending in `/mcp`. The plugin asks for it when you turn it on.
+- Its address, ending in `/mcp`.
 - Your wiki's password. You type it on your own server's sign-in page, never in the chat.
 
+## Install
+
+```
+/plugin install wikianywhere --marketplace BorjaOuterelo/wikianywhere
+```
+
+## Connect your server
+
+Everyone runs their own server, so you add its address yourself, once:
+
+- **claude.ai and the phone app:** go to **Settings → Connectors → Add custom connector** and
+  enter `https://YOUR-ADDRESS/mcp`.
+- **Claude Code:** run this, then sign in with `/mcp`:
+
+  ```sh
+  claude mcp add --transport http wiki https://YOUR-ADDRESS/mcp
+  ```
+
+The server brings its own tools and wiki skills.
+
 ## Try asking
+
+The first one needs only this plugin. The others need your server connected.
 
 - "Help me deploy wikianywhere on my NAS."
 - "Give me an overview of my wiki."

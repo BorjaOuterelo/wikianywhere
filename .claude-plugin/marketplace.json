@@ -1,12 +1,12 @@
 {
   "name": "wikianywhere",
-  "description": "Connect Claude Code to your own wikianywhere server",
+  "description": "Deploy and connect your own wikianywhere server",
   "owner": { "name": "Borja Outerelo" },
   "plugins": [
     {
       "name": "wikianywhere",
       "source": "./plugin",
-      "description": "Use your self-hosted Obsidian LLM wiki, and get help deploying it"
+      "description": "Deploy, connect and repair your self-hosted Obsidian LLM wiki"
     }
   ]
 }

@@ -167,10 +167,12 @@ class Receipt:
     changed_paths: list[str]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class _Pending:
     apply: Callable[[], dict[str, Any]]
     expires: datetime
+    receipt: Receipt | None = None
+    lock: threading.Lock = field(default_factory=threading.Lock)
 
 
 @dataclass(slots=True)
@@ -269,15 +271,22 @@ class Changes:
         return Preview(True, plan.approval_sha256, files, [])
 
     def apply(self, approval_sha256: str) -> Receipt:
-        """Apply a previewed change exactly as it was approved."""
+        """Apply a previewed change exactly as it was approved.
+
+        Asking again returns the first receipt, in case the reply got lost.
+        """
         with self._lock:
-            pending = self._pending.pop(approval_sha256, None)
+            pending = self._pending.get(approval_sha256)
         if pending is None:
-            raise ChangeError("no such preview: call preview_change and use its approval_sha256")
-        if pending.expires < self._clock():
-            raise ChangeError("this preview has expired: call preview_change again")
-        result = pending.apply()
-        return Receipt(result["operation_id"], result["changed_paths"])
+            raise ChangeError("no such preview: preview again and use its approval_sha256")
+        with pending.lock:
+            if pending.receipt is not None:
+                return pending.receipt
+            if pending.expires < self._clock():
+                raise ChangeError("this preview has expired: preview again")
+            result = pending.apply()
+            pending.receipt = Receipt(result["operation_id"], result["changed_paths"])
+            return pending.receipt
 
     def _remember(self, approval: str, apply: Callable[[], dict[str, Any]]) -> None:
         with self._lock:

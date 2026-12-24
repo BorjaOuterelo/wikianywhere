@@ -378,13 +378,14 @@ def test_save_and_ingest_need_a_log_entry(vault: Path) -> None:
         save(vault, log=None)
 
 
-def test_a_preview_can_be_applied_only_once(changes: Changes, vault: Path) -> None:
+def test_a_repeated_apply_writes_only_once(changes: Changes, vault: Path) -> None:
     preview = changes.preview(save(vault))
     assert preview.approval_sha256
-    changes.apply(preview.approval_sha256)
+    first = changes.apply(preview.approval_sha256)
+    log = (vault / "wiki/log.md").read_text()
 
-    with pytest.raises(ChangeError, match="preview"):
-        changes.apply(preview.approval_sha256)
+    assert changes.apply(preview.approval_sha256) == first
+    assert (vault / "wiki/log.md").read_text() == log
 
 
 def test_previews_expire(changes: Changes, vault: Path, clock: Clock) -> None:

@@ -85,14 +85,24 @@ class Core:
         """Return how the vault organizes its pages, such as `generic` or `para`."""
         return str(self._cli("mode", "get", "--vault", str(self.vault))["mode"])
 
-    def lint(self, as_of: date | None = None) -> dict[str, Any]:
+    def lint(
+        self,
+        *,
+        as_of: date | None = None,
+        exclude: Sequence[str] = (),
+        strict_properties: bool = False,
+    ) -> dict[str, Any]:
         """Run the deterministic, read-only health check, judging freshness on `as_of`."""
-        options = ["--as-of", as_of.isoformat()] if as_of else []
+        options = [f"--as-of={as_of.isoformat()}"] if as_of else []
+        options += [f"--exclude={pattern}" for pattern in exclude]
+        if strict_properties:
+            options.append("--frontmatter-policy=generated")
         return self._cli("lint", "--vault", str(self.vault), *options)
 
-    def route(self, kind: str, title: str) -> str:
-        """Suggest where a new page belongs under the vault's filing method."""
-        return self.script("wiki-mode.py", "route", "--", kind, title).strip()
+    def route(self, kind: str, title: str, *, mode: str | None = None) -> str:
+        """Suggest where a new page belongs, under the vault's filing mode or another."""
+        options = [f"--mode={mode}"] if mode else []
+        return self.script("wiki-mode.py", "route", *options, "--", kind, title).strip()
 
     def plan(self, *command: str) -> Plan:
         """Dry-run a core command that applies its own reviewed plan."""

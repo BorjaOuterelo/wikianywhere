@@ -158,10 +158,19 @@ def build_server(
     @server.tool(title="Check wiki health", annotations=_READ_ONLY)
     def lint_wiki(
         as_of: Annotated[date | None, Field(description="Judge stale sources on this date")] = None,
+        exclude: Annotated[
+            list[str] | None,
+            Field(max_length=20, description="Patterns to leave out, such as wiki/drafts/*"),
+        ] = None,
+        strict_properties: Annotated[
+            bool, Field(description="Also check the values of types, statuses, dates and tags")
+        ] = False,
     ) -> LintReport:
         """Find broken links, orphans, missing metadata and evidence problems. Changes nothing."""
         with _explained():
-            report = core.lint(as_of)
+            report = core.lint(
+                as_of=as_of, exclude=exclude or [], strict_properties=strict_properties
+            )
         categories = report["summary"]["category_counts"]
         findings = {name: report[name] for name in categories if report.get(name)}
         return LintReport(issues=report["summary"]["issues_found"], findings=findings)
@@ -208,17 +217,20 @@ def build_server(
     @server.tool(title="Suggest a path", annotations=_READ_ONLY)
     def suggest_path(
         kind: Literal["source", "entity", "concept", "question", "session", "research"],
-        title: Annotated[str, Field(min_length=1, max_length=200)],
+        title: Annotated[str, Field(min_length=1, max_length=1000)],
+        mode: Annotated[
+            Mode | None, Field(description="Try another mode without setting it")
+        ] = None,
     ) -> str:
         """Get the path that the vault's filing mode suggests for a new page."""
         with _explained():
-            return core.route(kind, title)
+            return core.route(kind, title, mode=mode)
 
     @server.tool(title="Apply a change", annotations=_WRITES)
     def apply_change(approval_sha256: str) -> Receipt:
         """Write a previewed change to the vault, exactly as it was previewed.
 
-        Each preview works once and expires after 30 minutes.
+        A preview expires after 30 minutes. If you get no answer, it is safe to call this again.
         """
         _require_write()
         with _explained():

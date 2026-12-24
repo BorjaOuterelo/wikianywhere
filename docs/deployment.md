@@ -97,12 +97,11 @@ you remove it, because it calls from Anthropic's servers.
 
 ### Check it
 
-From a network outside your home, such as your phone's:
+Turn off Wi-Fi on your phone, then open both addresses in its browser:
 
-```sh
-curl https://YOUR-ADDRESS/healthz                                    # {"status":"ok"}
-curl -o /dev/null -w '%{http_code}\n' -X POST https://YOUR-ADDRESS/mcp   # 401
-```
+- `https://YOUR-ADDRESS/healthz` must show `{"status":"ok"}`.
+- `https://YOUR-ADDRESS/mcp` must show the error "Authentication required". Your notes are
+  behind the sign-in.
 
 ## 4. Connect Claude
 
@@ -178,7 +177,7 @@ If you see `POST / 404`, the address in the app is missing `/mcp` at the end.
 | Permission denied on `/vault` | `PUID` and `PGID` don't own `VAULT_PATH` |
 | "not a wiki yet" | Run `init` |
 | `/mcp` answers 421 | `WIKIANYWHERE_PUBLIC_URL` is not the address you use |
-| Claude can't connect, but `curl` at home works | The address doesn't work from the internet |
+| Claude can't connect, but the address works at home | The address doesn't work from the internet |
 | Sign-in says to wait | Five wrong passwords. Wait five minutes |
 | Claude can read but not write | It was connected as read-only. Disconnect and connect again |
 | "file changed" on every write | Something else, such as a sync tool, keeps editing that file |

@@ -19,7 +19,7 @@ skill that helps you deploy, check and upgrade it. wikianywhere is an independen
 - "Help me deploy wikianywhere on my NAS."
 - "Give me an overview of my wiki."
 - "Ingest this article into my wiki, and show me the changes before you save them."
-- "What does my wiki say about sleep? Link the notes that you used."
+- "What does my wiki say about green tea? Link the notes that you used."
 - "Check my wiki for broken links and notes without sources."
 
 ## Good to know

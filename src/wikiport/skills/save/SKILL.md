@@ -19,8 +19,8 @@ notes. Leave out passwords, keys and similar secrets.
    that over a near duplicate.
 3. Build one change with operation `save`:
    - one note. Use type `question` for an answered question, `concept` for an idea,
-     `decision` for a choice and its reasons, or `session` for a summary. Follow
-     the folders already in the index. Add YAML frontmatter (`type`, `title`,
+     `decision` for a choice and its reasons, or `session` for a summary. Use
+     the path from `suggest_path`, unless the user or the index says otherwise. Add YAML frontmatter (`type`, `title`,
      `status`, `created`, `updated`, `tags`) and `[[wikilinks]]`;
    - `wiki/index.md`, linking to a new page as `[[wiki/folder/Page|Title]]`;
    - `wiki/hot.md`, refreshed and under 500 words;

@@ -36,8 +36,9 @@ before starting the next.
 5. **Build one change** with operation `ingest`:
    - the original text as a new file, such as `.raw/2026-01-31-topic.md`. Raw
      files can be created but never changed;
-   - new and updated pages under `wiki/`, with YAML frontmatter (`type`, `title`,
-     `status`, `created`, `updated`, `tags`) and `[[wikilinks]]` to related pages;
+   - new and updated pages under `wiki/`. `suggest_path` says where the filing mode puts a
+     new page. Give each one YAML frontmatter (`type`, `title`, `status`, `created`,
+     `updated`, `tags`) and `[[wikilinks]]` to related pages;
    - `wiki/index.md`, linking to every new page as `[[wiki/folder/Page|Title]]`;
    - `wiki/hot.md`, refreshed and under 500 words;
    - the `log` entry, one record in `sources`, and the important statements in

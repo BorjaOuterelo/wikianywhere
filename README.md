@@ -22,6 +22,7 @@
   <a href="https://github.com/BorjaOuterelo/wikianywhere/actions/workflows/ci.yml"><img src="https://github.com/BorjaOuterelo/wikianywhere/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8839ef" alt="MIT license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-1e66f5" alt="MCP server"></a>
+  <a href="https://modelcontextprotocol.io/extensions/skills/overview"><img src="https://img.shields.io/badge/MCP-Skills_extension-179299" alt="MCP Skills extension"></a>
 </p>
 
 Give Claude an article on your phone, and find it linked into your notes on your laptop.
@@ -58,12 +59,26 @@ already know.
   <img src="docs/images/change-light.svg" width="100%" alt="Three steps. Claude proposes a complete change. The server previews it and writes nothing. Then it applies exactly what was previewed, all or nothing, or refuses if a file changed meanwhile.">
 </picture>
 
+## Built on open standards
+
+wikianywhere is a server for the [Model Context Protocol](https://modelcontextprotocol.io)
+(MCP), the open standard that connects AI apps to tools and data. Two parts of it work together:
+
+- **Tools** do the work: search, read, check, preview and apply. Their Python runs on your
+  server, so a phone can use them too.
+- **Skills** tell Claude how to do it well: ingest a source, answer from your notes, research a
+  topic. The server delivers 13 of claude-obsidian's skills itself, through MCP's official
+  [Skills extension](https://modelcontextprotocol.io/extensions/skills/overview). You install
+  nothing on each device, and the skills always match the server's version.
+
+In Claude Code the skills appear as commands such as `/wiki:wiki-ingest`. The extension is new
+and [apps are still adding it](https://modelcontextprotocol.io/extensions/client-matrix), so an
+app without it gets the same instructions from a tool, `get_workflow`.
+
 ## What you get
 
-- **The same skills everywhere.** claude-obsidian's skills travel with the server through
-  MCP's skills extension: ingest, query, save, lint, research, canvas, Bases and more. In
-  Claude Code they appear as commands such as `/wiki:wiki-ingest`. Their Python runs on
-  your server, so a phone can use them too.
+- **The same skills everywhere.** Ingest, query, save, lint, research, canvas, Bases and more,
+  [delivered by the server](#built-on-open-standards) to each app you connect.
 - **Few calls.** A search returns the passages themselves, so many questions take one
   call. Reading several notes also takes one.
 - **The same behavior, tested.** 176 of claude-obsidian's own tests also run through

@@ -20,8 +20,8 @@ flowchart LR
 
 > [!WARNING]
 > wikiport is new. It is tested against the real core, and Claude Code has signed in and used it
-> to save and find notes. The container image, the tunnels and claude.ai itself have
-> not been tried on real hardware yet. Keep a backup, and please
+> to save and find notes. The container runs on a Synology NAS. The tunnels and claude.ai
+> itself have not been tried yet. Keep a backup, and please
 > [report what you find](https://github.com/BorjaOuterelo/wikiport/issues).
 
 ## What you get

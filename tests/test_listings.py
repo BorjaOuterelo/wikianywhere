@@ -95,4 +95,6 @@ def test_the_plugin_brings_its_own_guide() -> None:
     assert "references/deployment.md" in skill
     assert "https://github.com" not in skill
     assert guide["TARGET"].read_text() == guide["bundled"]()
+    # The directory flags commands that download code and run it.
+    assert not re.search(r"\b(git (clone|pull)|curl|wget)\b", guide["bundled"]())
     assert not re.search(r"\]\((?!https://|#)", guide["bundled"]())

@@ -2,6 +2,8 @@ import base64
 import hashlib
 import json
 import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -71,9 +73,12 @@ def sign_in(app: Running, **form: str) -> dict[str, Any]:
     return tokens
 
 
-def connect(app: Running, token: str) -> Client:
-    http = httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"})
-    return Client(streamable_http_client(f"{app.url}/mcp", http_client=http))
+@asynccontextmanager
+async def connect(app: Running, token: str) -> AsyncIterator[Client]:
+    async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}) as http:
+        transport = streamable_http_client(f"{app.url}/mcp", http_client=http)
+        async with Client(transport) as client:
+            yield client
 
 
 def test_health_check_is_public_and_says_nothing_private(app: Running) -> None:

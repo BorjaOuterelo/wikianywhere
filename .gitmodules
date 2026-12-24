@@ -1,0 +1,4 @@
+[submodule "vendor/claude-obsidian"]
+	path = vendor/claude-obsidian
+	url = https://github.com/AgriciDaniel/claude-obsidian.git
+	shallow = true

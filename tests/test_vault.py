@@ -138,3 +138,7 @@ def test_a_caller_can_raise_the_limit_for_one_read(vault: Path) -> None:
     (vault / "wiki/big.md").write_text("x" * 101)
 
     assert len(Vault(vault, max_bytes=100).read("wiki/big.md", max_bytes=200).text) == 101
+
+
+def test_a_folder_may_end_with_a_slash(vault: Path) -> None:
+    assert Vault(vault).list_files("wiki/") == Vault(vault).list_files("wiki")

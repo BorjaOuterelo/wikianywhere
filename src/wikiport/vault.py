@@ -74,6 +74,7 @@ class Vault:
         self, folder: str, *, limit: int = DEFAULT_LIST_LIMIT, offset: int = 0
     ) -> Listing:
         """Return visible files under `folder`, sorted by path."""
+        folder = folder.removesuffix("/")
         parts = self._parts(folder)
         steps = [self.root.joinpath(*parts[: end + 1]) for end in range(len(parts))]
         if any(step.is_symlink() for step in steps):

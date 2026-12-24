@@ -1,0 +1,102 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wikiport"
+version = "0.0.0" # x-release-please-version
+description = "Self-hosted remote MCP server for your Obsidian LLM wiki, built on claude-obsidian"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Borja Outerelo" }]
+keywords = ["claude", "knowledge-base", "llm-wiki", "mcp", "obsidian", "self-hosted"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Web Environment",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Typing :: Typed",
+]
+dependencies = ["mcp[skills]>=2.4.1,<3", "uvicorn>=0.35"]
+
+[project.scripts]
+wikiport = "wikiport.cli:main"
+
+[project.urls]
+Repository = "https://github.com/BorjaOuterelo/wikiport"
+Issues = "https://github.com/BorjaOuterelo/wikiport/issues"
+Changelog = "https://github.com/BorjaOuterelo/wikiport/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+  "commitizen>=4.8",
+  "mypy>=1.18",
+  "pre-commit>=4.3",
+  "pytest>=8.4",
+  "pytest-cov>=7",
+  "pytest-xdist>=3.8",
+  "ruff>=0.14",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wikiport"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"vendor/claude-obsidian/claude_obsidian" = "wikiport/_core/claude_obsidian"
+"vendor/claude-obsidian/scripts" = "wikiport/_core/scripts"
+"vendor/claude-obsidian/config" = "wikiport/_core/config"
+"vendor/claude-obsidian/templates" = "wikiport/_core/templates"
+"vendor/claude-obsidian/LICENSE" = "wikiport/_core/LICENSE"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src",
+  "/tests",
+  "/NOTICE",
+  "/vendor/claude-obsidian/claude_obsidian",
+  "/vendor/claude-obsidian/scripts",
+  "/vendor/claude-obsidian/config",
+  "/vendor/claude-obsidian/templates",
+  "/vendor/claude-obsidian/skills",
+  "/vendor/claude-obsidian/LICENSE",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["vendor"]
+
+[tool.ruff.lint]
+select = ["A", "B", "C4", "D1", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "RUF", "S", "SIM", "UP", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D1", "PLR2004", "S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+exclude = ["^vendor/"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers --strict-config"
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["wikiport"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "\\.\\.\\.$"]
+
+[tool.commitizen]
+name = "cz_conventional_commits"

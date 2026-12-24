@@ -35,7 +35,7 @@ MAX_IDLE_CLIENTS = 100
 MAX_LOGINS = 100
 
 CLAUDE_REDIRECT = "https://claude.ai/api/mcp/auth_callback"
-_LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 _OWNER = "owner"
 
 
@@ -241,8 +241,8 @@ class OwnerProvider(OAuthAuthorizationServerProvider[AuthorizationCode, RefreshT
         if uri in self._redirects:
             return True
         parts = urlsplit(uri)
-        host = parts.netloc.rsplit(":", 1)[0] if parts.port else parts.netloc
-        return parts.scheme == "http" and host in _LOOPBACK_HOSTS
+        plain = "@" not in parts.netloc
+        return parts.scheme == "http" and plain and parts.hostname in LOOPBACK_HOSTS
 
     @staticmethod
     def _answer(request: LoginRequest, **result: str) -> str:

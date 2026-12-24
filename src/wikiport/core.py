@@ -94,7 +94,16 @@ class Core:
 
     def script(self, name: str, *arguments: str) -> str:
         """Run one of the core's helper scripts against the vault."""
-        return self._run(name, ["--vault", str(self.vault), *arguments])
+        script = str(self.home / "scripts" / name)
+        return self._python([script, "--vault", str(self.vault), *arguments])
+
+    def source_ids(self, sources: Sequence[tuple[str, str, str | None]]) -> list[str]:
+        """Return the canonical ID of each (kind, locator, sha256)."""
+        if not sources:
+            return []
+        command = [str(_PACKAGE_DIR / "_bridge.py"), str(self.home)]
+        result: list[str] = json.loads(self._python(command, stdin=json.dumps(sources)))
+        return result
 
     @staticmethod
     def environment() -> dict[str, str]:
@@ -112,7 +121,7 @@ class Core:
             return self._cli(command, action, str(path), "--vault", str(self.vault), *arguments)
 
     def _cli(self, *arguments: str) -> dict[str, Any]:
-        output = self._run("claude-obsidian.py", arguments)
+        output = self._python([str(self.home / "scripts" / "claude-obsidian.py"), *arguments])
         try:
             result = json.loads(output)
         except json.JSONDecodeError as error:
@@ -121,11 +130,11 @@ class Core:
             raise CoreError("CORE_OUTPUT", "the core returned an unexpected result")
         return result
 
-    def _run(self, script: str, arguments: Sequence[str]) -> str:
-        command = [sys.executable, "-I", str(self.home / "scripts" / script), *arguments]
+    def _python(self, arguments: Sequence[str], *, stdin: str = "") -> str:
         try:
             process = subprocess.run(  # noqa: S603 - fixed program, no shell
-                command,
+                [sys.executable, "-I", *arguments],
+                input=stdin,
                 capture_output=True,
                 check=False,
                 encoding="utf-8",

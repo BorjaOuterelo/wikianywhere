@@ -1,0 +1,19 @@
+{
+  "name": "wikiport",
+  "displayName": "wikiport",
+  "version": "0.0.0",
+  "description": "Use your self-hosted Obsidian LLM wiki, and get help deploying it",
+  "author": { "name": "Borja Outerelo" },
+  "homepage": "https://github.com/BorjaOuterelo/wikiport",
+  "repository": "https://github.com/BorjaOuterelo/wikiport",
+  "license": "MIT",
+  "keywords": ["obsidian", "llm-wiki", "knowledge-base", "self-hosted"],
+  "userConfig": {
+    "url": {
+      "type": "string",
+      "title": "Server address",
+      "description": "The address of your wikiport server, ending in /mcp",
+      "default": "http://127.0.0.1:8765/mcp"
+    }
+  }
+}

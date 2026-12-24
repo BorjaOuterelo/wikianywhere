@@ -173,3 +173,44 @@ async def test_setting_the_same_mode_again_keeps_the_mode(client: Client) -> Non
             await call(client, "apply_change", approval_sha256=preview["approval_sha256"])
 
     assert (await call(client, "wiki_overview"))["mode"] == "para"
+
+
+async def test_a_path_can_be_suggested_for_a_mode_before_switching(client: Client) -> None:
+    result = await call(client, "suggest_path", kind="concept", title="Tea", mode="lyt")
+
+    assert result == {"result": "wiki/notes/Tea.md"}
+    assert (await call(client, "wiki_overview"))["mode"] == "generic"
+
+
+async def test_lint_can_leave_out_a_folder(client: Client, vault: Path) -> None:
+    (vault / "wiki/drafts").mkdir()
+    (vault / "wiki/drafts/Tea.md").write_text("[[Missing]]\n")
+
+    everything = await call(client, "lint_wiki")
+    scoped = await call(client, "lint_wiki", exclude=["wiki/drafts/*"])
+
+    assert "wiki/drafts/Tea.md" in str(everything)
+    assert "wiki/drafts/Tea.md" not in str(scoped)
+
+
+async def test_lint_can_check_the_values_of_properties(client: Client, vault: Path) -> None:
+    page = "---\ntype: nonsense\ntitle: T\nstatus: seed\ncreated: 2026-01-01\n"
+    (vault / "wiki/Tea.md").write_text(page + "updated: 2026-01-01\ntags: [a]\n---\n# Tea\n")
+
+    normal = await call(client, "lint_wiki")
+    strict = await call(client, "lint_wiki", strict_properties=True)
+
+    assert strict["issues"] > normal["issues"]
+
+
+async def test_repeating_an_apply_gives_the_same_receipt(client: Client, vault: Path) -> None:
+    """A reply can get lost on the way to a phone, and the app then asks again."""
+    change = {"operation": "markdown", "files": [{"path": "wiki/Tea.md", "content": "# Tea\n"}]}
+    approval = (await call(client, "preview_change", change=change))["approval_sha256"]
+    first = await call(client, "apply_change", approval_sha256=approval)
+    (vault / "wiki/Tea.md").write_text("# Edited since\n")
+
+    second = await call(client, "apply_change", approval_sha256=approval)
+
+    assert second == first
+    assert (vault / "wiki/Tea.md").read_text() == "# Edited since\n"

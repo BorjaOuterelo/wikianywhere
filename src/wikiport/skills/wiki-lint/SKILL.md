@@ -6,7 +6,9 @@ description: "Run a deterministic, read-only health check on the user's Obsidian
 # Check the wiki
 
 1. Call `lint_wiki`. It is read-only and deterministic. Report only what it
-   returns, and keep its paths and counts.
+   returns, and keep its paths and counts. Pass `exclude` for a folder the user wants
+   left out, such as `wiki/drafts/*`. Use `strict_properties` only if they ask for
+   strict metadata: it also questions vocabularies of their own.
 2. Group the findings by impact: broken links and evidence errors first, then
    ambiguous links, then missing metadata. An orphan page may be intentional.
 3. Suggest fixes and let the user choose. Never fix anything unasked.

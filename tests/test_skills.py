@@ -53,7 +53,7 @@ def test_skills_name_only_tools_that_exist(name: SkillName) -> None:
     mentioned = set(re.findall(r"`([a-z]+_[a-z_]+)(?:\([^`]*\))?`", skill_text(name)))
     fields = {"approval_sha256", "content_kind", "review_status", "independence_key"}
     fields |= {"next_offset", "child_keys", "entry_count", "methodology_role", "parent_id"}
-    fields |= {"expected_sha256"}
+    fields |= {"expected_sha256", "strict_properties"}
 
     assert mentioned - fields <= set(TOOL_NAMES)
 

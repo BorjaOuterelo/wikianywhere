@@ -82,6 +82,10 @@ class Vault:
         entries = sorted(self._walk(folder), key=lambda entry: entry.path)
         return Listing(entries=entries[offset : offset + limit], total=len(entries))
 
+    def check(self, path: str) -> None:
+        """Refuse a path that clients may not use. The file may be binary or missing."""
+        self._parts(path)
+
     def _parts(self, path: str) -> list[str]:
         parts = path.split("/")
         shared = parts[0] in self.folders

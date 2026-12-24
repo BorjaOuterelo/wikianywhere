@@ -64,7 +64,10 @@ Claude Code ─────────────────┴─► wikipor
 | `list_notes` | no | Paths under `wiki/`, `inbox/` or `.raw/` |
 | `lint_wiki` | no | The core's deterministic lint report |
 | `get_workflow` | no | Skill text, for chats that can't load MCP skills |
-| `preview_change` | no | Validate one save, ingest or lint fix and return a plan |
+| `preview_change` | no | Validate one complete change of any kind below and return a plan |
+| `preview_capture` | no | Plan byte-exact copies of inbox files in `.raw/captured/` |
+| `preview_mode` | no | Plan a change of the filing mode |
+| `suggest_path` | no | The path that the core's router suggests for a new page |
 | `apply_change` | yes | Apply exactly the plan that was previewed |
 
 ### What the server does for the model
@@ -80,6 +83,20 @@ files wastes context. `preview_change` therefore accepts:
 The core still validates the finished bundle. wikiport adds convenience, never
 an exception to the core's rules.
 
+### Kinds of change
+
+`operation` decides what a change may write. The core enforces it.
+
+| Operation | May write | Also checked |
+|---|---|---|
+| `save` | `wiki/` | Catalog link, log entry and hot cache |
+| `ingest` | `wiki/`, new `.raw/` files | The same, and the source ledger |
+| `autoresearch` | `wiki/`, new `.raw/` files | |
+| `markdown`, `lint-fix` | `wiki/` | |
+| `canvas` | `wiki/canvases/` | JSON Canvas structure, IDs and file references |
+| `base` | `.base` files in `wiki/` | YAML structure |
+| `fold` | One page in `wiki/folds/`, the index and the log | All three together |
+
 ### Preview and apply
 
 1. `preview_change` builds the bundle, runs the core's `workflow inspect` and
@@ -92,11 +109,15 @@ are kept in memory, expire after 30 minutes and are limited in number.
 
 ## Skills
 
-The server ships `wiki-ingest`, `wiki-query`, `save` and `wiki-lint` over the
+The server ships 13 of claude-obsidian's 15 skills over the
 [Skills extension](https://modelcontextprotocol.io/extensions/skills/overview).
 They are adapted from claude-obsidian: the judgment is the same, and the shell
 commands become tool calls. `upstream.json` records the hash of each original,
 and a test fails when upstream changes one, so an upgrade can't silently drift.
+It also names the two skills that the server replaces: `wiki-retrieve` and `wiki-cli`.
+
+A skill is only text. Its scripts become tools that run the core's Python in the
+container. A skill that has no script, such as `think`, needs no tool.
 
 claude-obsidian's agents don't travel over MCP. They are optional read-only
 helpers, so the skills process sources one at a time instead.

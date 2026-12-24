@@ -14,11 +14,12 @@ from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from wikiport.core import Core, VaultChangedError
+from wikiport.core import Core, Plan, VaultChangedError
 from wikiport.ledgers import (
     CLAIM_LEDGER,
     SOURCE_LEDGER,
@@ -49,6 +50,7 @@ __all__ = [
 INDEX = "wiki/index.md"
 LOG = "wiki/log.md"
 RAW_PREFIX = ".raw/"
+INBOX_PREFIX = "inbox/"
 MANAGED_FILES = {
     LOG: "log",
     SOURCE_LEDGER: "sources",
@@ -58,7 +60,13 @@ PREVIEW_LIFETIME = timedelta(minutes=30)
 MAX_PREVIEWS = 20
 MAX_FILE_BYTES = 16 * 1024 * 1024
 
-Operation = Literal["save", "ingest", "lint-fix"]
+Operation = Literal[
+    "save", "ingest", "autoresearch", "lint-fix", "markdown", "canvas", "base", "fold"
+]
+Mode = Literal["generic", "lyt", "para", "zettelkasten"]
+# The core checks these for completeness: catalog, log, hot cache and ledgers.
+WORKFLOWS = {"save", "ingest"}
+RAW_WRITERS = {"ingest", "autoresearch"}
 
 
 class ChangeError(ValueError):
@@ -120,12 +128,12 @@ class ChangeRequest(_Model):
     claims: list[ClaimInput] = Field(default_factory=list)
     catalogs: list[str] = Field(
         default_factory=lambda: [INDEX],
-        description="Index pages that link to every page in this change",
+        description="For save and ingest: index pages that link to every page in this change",
     )
 
     @model_validator(mode="after")
     def _log_where_required(self) -> Self:
-        if self.operation != "lint-fix" and self.log is None:
+        if self.operation in WORKFLOWS and self.log is None:
             raise ValueError(f"a log entry is required for {self.operation}")
         return self
 
@@ -138,6 +146,7 @@ class FileSummary:
     action: Literal["create", "replace", "unchanged"]
     added: int
     removed: int
+    source: str | None = None
 
 
 @dataclass(frozen=True)
@@ -160,8 +169,7 @@ class Receipt:
 
 @dataclass(frozen=True, slots=True)
 class _Pending:
-    bundle: dict[str, Any]
-    workflow: bool
+    apply: Callable[[], dict[str, Any]]
     expires: datetime
 
 
@@ -213,15 +221,52 @@ class Changes:
         """Validate a change without writing anything."""
         now = self._clock()
         draft = self._draft(request, now)
-        workflow = request.operation != "lint-fix"
+        workflow = request.operation in WORKFLOWS
         bundle = _bundle(request, draft, now)
         report = self._core.inspect(bundle, workflow=workflow)
         problems = [_describe(finding) for finding in report.get("workflow_findings", [])]
         ready = bool(report.get("workflow_complete", True)) and not problems
         approval = report["approval_sha256"] if ready else None
         if approval:
-            self._remember(approval, _Pending(bundle, workflow, now + PREVIEW_LIFETIME))
+            self._remember(approval, partial(self._core.apply, bundle, approval, workflow=workflow))
         return Preview(ready, approval, draft.summaries(), problems)
+
+    def preview_mode(self, mode: Mode) -> Preview:
+        """Plan a change of filing method. Existing pages stay where they are."""
+        plan = self._core.plan("mode", "set", mode)
+        files = [
+            FileSummary(write["path"], write["mode"], added=0, removed=0)
+            for write in plan.result["operation"]["writes"]
+        ]
+        return self._planned(plan, files, f"the mode is already {mode}")
+
+    def preview_capture(self, paths: list[str]) -> Preview:
+        """Plan byte-exact copies of inbox files in the raw archive."""
+        for path in paths:
+            if not path.startswith(INBOX_PREFIX):
+                raise ChangeError(f"{path} can't be captured: put it under {INBOX_PREFIX} first")
+            try:
+                self._vault.check(path)
+            except VaultPathError as error:
+                raise ChangeError(str(error)) from error
+        plan = self._core.plan("capture", "apply", *(str(self._vault.root / p) for p in paths))
+        files = [
+            FileSummary(
+                path=item["stored_path"],
+                action="create" if item["would_change"] else "unchanged",
+                added=0,
+                removed=0,
+                source=item["source"],
+            )
+            for item in plan.result["items"]
+        ]
+        return self._planned(plan, files, "these files are already captured")
+
+    def _planned(self, plan: Plan, files: list[FileSummary], nothing_to_do: str) -> Preview:
+        if plan.approval_sha256 is None:
+            return Preview(False, None, files, [nothing_to_do])
+        self._remember(plan.approval_sha256, partial(self._core.apply_plan, plan))
+        return Preview(True, plan.approval_sha256, files, [])
 
     def apply(self, approval_sha256: str) -> Receipt:
         """Apply a previewed change exactly as it was approved."""
@@ -231,12 +276,12 @@ class Changes:
             raise ChangeError("no such preview: call preview_change and use its approval_sha256")
         if pending.expires < self._clock():
             raise ChangeError("this preview has expired: call preview_change again")
-        result = self._core.apply(pending.bundle, approval_sha256, workflow=pending.workflow)
+        result = pending.apply()
         return Receipt(result["operation_id"], result["changed_paths"])
 
-    def _remember(self, approval: str, pending: _Pending) -> None:
+    def _remember(self, approval: str, apply: Callable[[], dict[str, Any]]) -> None:
         with self._lock:
-            self._pending[approval] = pending
+            self._pending[approval] = _Pending(apply, self._clock() + PREVIEW_LIFETIME)
             while len(self._pending) > self._max_previews:
                 self._pending.popitem(last=False)
 
@@ -254,7 +299,7 @@ class Changes:
             draft.before[LOG] = log
             entry = _log_entry(request.log, request.operation, now.date())
             draft.after[LOG] = _with_entry(log.text if log else "# Log\n", entry)
-        if request.operation != "lint-fix":
+        if request.operation in WORKFLOWS:
             self._include_catalogs(request.catalogs, draft)
         if request.operation == "ingest" or request.sources or request.claims:
             self._merge_ledgers(request, draft, now)
@@ -316,7 +361,7 @@ def _sha256(text: str) -> str:
 def _check_writable(path: str, operation: Operation) -> None:
     if path in MANAGED_FILES:
         raise ChangeError(f"{path} is managed: use the {MANAGED_FILES[path]!r} field instead")
-    allowed = ("wiki/", RAW_PREFIX) if operation == "ingest" else ("wiki/",)
+    allowed = ("wiki/", RAW_PREFIX) if operation in RAW_WRITERS else ("wiki/",)
     if not path.startswith(allowed):
         raise ChangeError(
             f"{path} can't be written: {operation} writes under {' or '.join(allowed)}"
@@ -375,7 +420,7 @@ def _bundle(request: ChangeRequest, draft: _Draft, now: datetime) -> dict[str, A
             for path, text in draft.after.items()
         ],
     }
-    if request.operation != "lint-fix":
+    if request.operation in WORKFLOWS:
         bundle["workflow"] = {"catalogs": request.catalogs}
     return bundle
 

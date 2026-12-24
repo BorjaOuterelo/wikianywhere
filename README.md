@@ -26,9 +26,10 @@ flowchart LR
 
 ## What you get
 
-- **The same skills everywhere.** Ingest, query, save and lint travel with the server
-  through MCP's skills extension. In Claude Code they appear as commands such as
-  `/wiki:wiki-ingest`.
+- **The same skills everywhere.** claude-obsidian's skills travel with the server through
+  MCP's skills extension: ingest, query, save, lint, research, canvas, Bases and more. In
+  Claude Code they appear as commands such as `/wiki:wiki-ingest`. Their Python runs on
+  your server, so a phone can use them too.
 - **Few calls.** A search returns the passages themselves, so many questions take one
   call. Reading several notes also takes one.
 - **Changes that you can check.** Claude previews every change. The server applies
@@ -91,7 +92,10 @@ and repair it:
 | `lint_wiki` | Broken links, orphans, missing metadata and evidence problems |
 | `get_workflow` | A skill's text, for chats that can't load skills |
 | `preview_change` | Checks a complete change and writes nothing |
-| `apply_change` | Writes a previewed change |
+| `preview_capture` | Plans an exact copy of an inbox file, of any type, in the raw archive |
+| `preview_mode` | Plans a switch between Generic, LYT, PARA and Zettelkasten filing |
+| `suggest_path` | Where the filing mode would put a new page |
+| `apply_change` | Writes what one of the previews showed |
 
 There is no tool that deletes a file or runs a command.
 
@@ -99,10 +103,13 @@ There is no tool that deletes a file or runs a command.
 
 - The sources and notes that Claude reads go to Anthropic, as with anything you
   paste into a chat. Your vault as a whole stays on your machine.
-- Four of claude-obsidian's skills are available remotely. The others need a local
-  shell or Obsidian itself. You can still use them on your computer.
+- Two of claude-obsidian's 15 skills are not served, because the server does their work
+  itself: `wiki-retrieve` (the search index) and `wiki-cli` (reading through Obsidian).
+- The server never visits websites. Claude reads a page with its own web tool, or you
+  clip it into the inbox.
 - Search matches words, not meaning.
-- Files are text, up to 1 MiB each. Images and PDFs are not served.
+- Claude reads text files, up to 1 MiB each. It can archive a PDF or image from the inbox,
+  but not read it from there: attach it to the chat for that.
 - One owner for each server. It is not for teams.
 
 ## Documentation

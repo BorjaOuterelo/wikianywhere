@@ -7,7 +7,8 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,15 @@ class CoreError(Exception):
 
 class VaultChangedError(CoreError):
     """The vault changed since it was read, or another writer holds the lock."""
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    """A dry run, pinned so that applying it repeats exactly the same command."""
+
+    command: tuple[str, ...]
+    approval_sha256: str | None  # None when there is nothing to do
+    result: dict[str, Any]
 
 
 def find_core_home() -> Path:
@@ -62,15 +72,9 @@ class Core:
         """Create the vault. Return False if it already exists."""
         if (self.vault / ".claude-obsidian.json").exists():
             return False
-        stamp = [
-            "--operation-id",
-            f"init-{secrets.token_hex(4)}",
-            "--generated-at",
-            datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        ]
-        plan = self._cli("init", str(self.vault), *stamp)
-        approval = ["--approved-plan-sha256", plan["approved_plan_sha256"], "--apply"]
-        self._cli("init", str(self.vault), *stamp, *approval)
+        command = ("init", str(self.vault), *self._stamp("init"))
+        result = self._cli(*command)
+        self.apply_plan(Plan(command, result["approved_plan_sha256"], result))
         return True
 
     def doctor(self) -> dict[str, Any]:
@@ -81,9 +85,29 @@ class Core:
         """Return how the vault organizes its pages, such as `generic` or `para`."""
         return str(self._cli("mode", "get", "--vault", str(self.vault))["mode"])
 
-    def lint(self) -> dict[str, Any]:
-        """Run the deterministic, read-only health check."""
-        return self._cli("lint", "--vault", str(self.vault))
+    def lint(self, as_of: date | None = None) -> dict[str, Any]:
+        """Run the deterministic, read-only health check, judging freshness on `as_of`."""
+        options = ["--as-of", as_of.isoformat()] if as_of else []
+        return self._cli("lint", "--vault", str(self.vault), *options)
+
+    def route(self, kind: str, title: str) -> str:
+        """Suggest where a new page belongs under the vault's filing method."""
+        return self.script("wiki-mode.py", "route", "--", kind, title).strip()
+
+    def plan(self, *command: str) -> Plan:
+        """Dry-run a core command that applies its own reviewed plan."""
+        pinned = (*command, "--vault", str(self.vault), *self._stamp(command[0]))
+        result = self._cli(*pinned)
+        return Plan(pinned, result.get("approved_plan_sha256"), result)
+
+    def apply_plan(self, plan: Plan) -> dict[str, Any]:
+        """Apply exactly what `plan` showed and return the transaction's result."""
+        if plan.approval_sha256 is None:
+            raise CoreError("NOTHING_TO_APPLY", "this plan changes nothing")
+        approval = ("--approved-plan-sha256", plan.approval_sha256, "--apply")
+        result = self._cli(*plan.command, *approval)
+        transaction: dict[str, Any] = result.get("transaction", result)
+        return transaction
 
     def inspect(self, bundle: Mapping[str, Any], *, workflow: bool = False) -> dict[str, Any]:
         """Validate a transaction bundle without writing anything."""
@@ -108,6 +132,11 @@ class Core:
         command = [str(_PACKAGE_DIR / "_bridge.py"), str(self.home)]
         result: list[str] = json.loads(self._python(command, stdin=json.dumps(sources)))
         return result
+
+    @staticmethod
+    def _stamp(name: str) -> tuple[str, ...]:
+        now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return ("--operation-id", f"{name}-{secrets.token_hex(6)}", "--generated-at", now)
 
     @staticmethod
     def environment() -> dict[str, str]:

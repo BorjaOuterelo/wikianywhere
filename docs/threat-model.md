@@ -63,6 +63,7 @@ them. This page says what that risks, what protects you and what doesn't.
 
 - Changes are applied by claude-obsidian's transactions: all files or none, and only if
   no file has changed since the preview.
+- A capture can only copy from `inbox/`, and the copy is named after its own hash.
 - Paths are checked against the allowed folders. Hidden files, symbolic links and special
   files are refused.
 - The container has no root, no capabilities and a read-only disk.

@@ -61,9 +61,9 @@ class Vault:
         self.folders = tuple(folders)
         self.max_bytes = max_bytes
 
-    def read(self, path: str) -> Note:
+    def read(self, path: str, *, max_bytes: int | None = None) -> Note:
         """Return one UTF-8 file."""
-        data = self._read_bytes(path)
+        data = self._read_bytes(path, max_bytes or self.max_bytes)
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError as error:
@@ -91,7 +91,7 @@ class Vault:
             raise VaultPathError(f"{path!r} is not a visible path under: {shared_folders}")
         return parts
 
-    def _read_bytes(self, path: str) -> bytes:
+    def _read_bytes(self, path: str, limit: int) -> bytes:
         # Opening each folder relative to the previous one, never following links,
         # means a link swapped in halfway can't redirect the read.
         *folders, name = self._parts(path)
@@ -107,9 +107,9 @@ class Vault:
         with os.fdopen(descriptor, "rb") as file:
             if not stat.S_ISREG(os.fstat(descriptor).st_mode):
                 raise VaultPathError(f"{path} is not a regular file")
-            data = file.read(self.max_bytes + 1)
-        if len(data) > self.max_bytes:
-            raise VaultPathError(f"{path} is larger than {self.max_bytes} bytes")
+            data = file.read(limit + 1)
+        if len(data) > limit:
+            raise VaultPathError(f"{path} is larger than {limit} bytes")
         return data
 
     @staticmethod

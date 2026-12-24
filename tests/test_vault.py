@@ -132,3 +132,9 @@ def test_listing_a_symlinked_folder_is_refused(reader: Vault, vault: Path, tmp_p
 
     with pytest.raises(VaultPathError):
         reader.list_files("wiki/linked")
+
+
+def test_a_caller_can_raise_the_limit_for_one_read(vault: Path) -> None:
+    (vault / "wiki/big.md").write_text("x" * 101)
+
+    assert len(Vault(vault, max_bytes=100).read("wiki/big.md", max_bytes=200).text) == 101

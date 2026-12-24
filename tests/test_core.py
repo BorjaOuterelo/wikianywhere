@@ -85,3 +85,16 @@ def test_a_hung_core_is_reported_as_a_timeout(vault: Path) -> None:
         Core(vault, timeout=0.001).doctor()
 
     assert error.value.code == "CORE_TIMEOUT"
+
+
+def test_source_ids_come_from_the_core(core: Core) -> None:
+    first, second = core.source_ids(
+        [("url", "https://EXAMPLE.com:443/tea", None), ("url", "https://example.com/tea", None)]
+    )
+
+    assert first == second
+    assert first.startswith("src-")
+
+
+def test_no_source_ids_are_needed_for_no_sources(core: Core) -> None:
+    assert core.source_ids([]) == []

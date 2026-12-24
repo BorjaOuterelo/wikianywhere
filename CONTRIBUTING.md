@@ -1,0 +1,48 @@
+# Contributing
+
+Thank you for helping. For anything larger than a small fix, please open an issue first,
+so that nobody builds something we can't merge.
+
+## Set up
+
+You need Git, make and [uv](https://docs.astral.sh/uv/).
+
+```sh
+git clone https://github.com/BorjaOuterelo/wikiport
+cd wikiport
+make setup
+make check
+```
+
+`make check` runs what CI runs: style, types and tests. `make format` fixes most style
+problems.
+
+## Where things are
+
+| Path | Contents |
+| --- | --- |
+| `src/wikiport/` | The server. [The design](docs/design.md) explains each module |
+| `src/wikiport/skills/` | Skills served over MCP |
+| `tests/` | Tests, laid out like the source |
+| `vendor/claude-obsidian/` | The core, pinned and [never edited](docs/upgrading-the-core.md) |
+| `plugin/` | The Claude Code plugin |
+| `deploy/` | Files that `compose.yaml` uses |
+
+## Changes
+
+- Start with a failing test. Tests use the real core and a real vault in a temporary
+  folder, not mocks.
+- Keep one idea in each pull request.
+- Name commits and pull requests as [Conventional Commits](https://www.conventionalcommits.org):
+  `fix(search): handle empty queries`. The title becomes the changelog entry.
+- Record a decision that is hard to reverse as an [ADR](docs/adr/README.md).
+- If you change what is reachable without a token, or what a tool can touch, update the
+  [threat model](docs/threat-model.md).
+- Write for a reader who isn't a native English speaker: short sentences and plain words.
+- Code written with AI help is welcome. You are responsible for it, so read it first.
+
+wikiport stays small on purpose. New tools need a strong reason, because every tool costs
+context in every chat.
+
+By contributing you agree to the [MIT license](LICENSE) and the
+[code of conduct](CODE_OF_CONDUCT.md).

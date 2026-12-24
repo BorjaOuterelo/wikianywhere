@@ -32,7 +32,7 @@ With Docker, write `docker compose run --rm wikiport COMMAND`.
 | `doctor` | Check the settings and the vault |
 | `hash-password` | Hash the password for the login page |
 | `create-token` | Create a token and its hash |
-| `sign-out-all` | Disconnect every app that signed in with the password |
+| `disconnect-all` | Cancel the access of every app that signed in with the password |
 
 ## Sign-in
 
@@ -43,4 +43,4 @@ apps are not affected.
 The static token has read and write access and doesn't expire. Send it as
 `Authorization: Bearer TOKEN`. To replace it, change the hash and restart.
 
-If you lose a device, change the password hash, restart, and run `sign-out-all`.
+If you lose a device, change the password hash, restart, and run `disconnect-all`.

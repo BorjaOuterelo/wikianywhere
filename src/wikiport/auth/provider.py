@@ -202,7 +202,7 @@ class OwnerProvider(OAuthAuthorizationServerProvider[AuthorizationCode, RefreshT
         return self._access_token(token, stored.client_id, stored.scopes, int(stored.expires_at))
 
     async def revoke_token(self, token: AccessToken | RefreshToken) -> None:
-        """Sign a client out completely."""
+        """Cancel all the access of one connection."""
         kind: TokenKind = "access" if isinstance(token, AccessToken) else "refresh"
         if stored := self._store.token(token.token, kind):
             self._store.revoke_grant(stored.grant_id)

@@ -50,7 +50,7 @@ def _parser() -> argparse.ArgumentParser:
         ("doctor", _doctor, "check the settings and the vault"),
         ("hash-password", _hash_password, "hash the password you will sign in with"),
         ("create-token", _create_token, "create an access token for apps without a browser"),
-        ("sign-out-all", _sign_out_all, "disconnect every app that signed in with the password"),
+        ("disconnect-all", _disconnect_all, "cancel the access of every app you connected"),
     ):
         commands.add_parser(name, help=summary, description=summary).set_defaults(run=run)
     return parser
@@ -130,10 +130,10 @@ def _create_token() -> int:
     return 0
 
 
-def _sign_out_all() -> int:
+def _disconnect_all() -> int:
     with closing(AuthStore(Settings.from_environment().auth_database)) as store:
         count = store.revoke_all()
-    print(f"Signed out {count} connection(s). The static token, if any, still works.")
+    print(f"Disconnected {count} connection(s). The static token, if any, still works.")
     return 0
 
 

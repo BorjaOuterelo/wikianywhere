@@ -57,7 +57,7 @@ them. This page says what that risks, what protects you and what doesn't.
 
 - Access tokens last an hour. Refresh tokens change on each use, and reusing an old one
   ends that sign-in.
-- `wikiport sign-out-all` ends every sign-in.
+- `wikiport disconnect-all` cancels the access of every app that signed in.
 
 **Damage by mistake**
 

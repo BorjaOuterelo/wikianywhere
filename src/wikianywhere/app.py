@@ -18,8 +18,8 @@ from wikianywhere.auth.login import LoginPage
 from wikianywhere.auth.provider import READ, SCOPES, OwnerProvider
 from wikianywhere.auth.store import AuthStore
 from wikianywhere.config import Settings
-from wikianywhere.core import Core
-from wikianywhere.search import REFRESH_DELAY_SECONDS
+from wikianywhere.engines.claude_obsidian.core import Core
+from wikianywhere.engines.claude_obsidian.search import REFRESH_DELAY_SECONDS
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
 from wikianywhere.wikis import Wiki

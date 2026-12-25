@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from wikianywhere.core import Core
+from wikianywhere.engines.claude_obsidian.core import Core
 
 
 @pytest.fixture(scope="session")

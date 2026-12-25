@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from mcp import Client
 
-from wikianywhere.core import Core
+from wikianywhere.engines.claude_obsidian.core import Core
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
 from wikianywhere.wikis import Wiki

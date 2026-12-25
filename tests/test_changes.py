@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from wikianywhere.changes import (
+from wikianywhere.engines.claude_obsidian.changes import (
     ChangeError,
     ChangeRequest,
     Changes,
@@ -17,7 +17,7 @@ from wikianywhere.changes import (
     LogEntry,
     SourceInput,
 )
-from wikianywhere.core import Core, VaultChangedError
+from wikianywhere.engines.claude_obsidian.core import Core, VaultChangedError
 from wikianywhere.vault import Vault
 
 PAGE = "wiki/concepts/Tea.md"

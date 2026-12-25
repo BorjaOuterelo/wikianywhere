@@ -22,7 +22,7 @@ problems.
 | Path | Contents |
 | --- | --- |
 | `src/wikianywhere/` | The server. [The design](docs/design.md) explains each module |
-| `src/wikianywhere/skills/` | Skills served over MCP |
+| `src/wikianywhere/engines/claude_obsidian/skills/` | Skills served over MCP |
 | `tests/` | Tests, laid out like the source |
 | `evals/` | Upstream's scenarios, run with a real Claude by `make eval` |
 | `vendor/claude-obsidian/` | The core, pinned and [never edited](docs/upgrading-the-core.md) |

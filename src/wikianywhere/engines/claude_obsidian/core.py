@@ -20,7 +20,7 @@ DEFAULT_TIMEOUT_SECONDS = 120.0
 _PACKAGE_DIR = Path(__file__).resolve().parent
 _CORE_HOME_CANDIDATES = (
     _PACKAGE_DIR / "_core",
-    _PACKAGE_DIR.parents[1] / "vendor" / "claude-obsidian",
+    _PACKAGE_DIR.parents[3] / "vendor" / "claude-obsidian",
 )
 _INHERITED_ENVIRONMENT = ("HOME", "PATH", "TMPDIR", "TZ")
 

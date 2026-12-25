@@ -14,9 +14,9 @@ import pytest
 from mcp import Client
 
 from tests.test_server import call, failure, tea
-from wikianywhere.changes import ChangeRequest, Changes, FileChange
-from wikianywhere.core import Core, VaultBusyError
-from wikianywhere.search import Search
+from wikianywhere.engines.claude_obsidian.changes import ChangeRequest, Changes, FileChange
+from wikianywhere.engines.claude_obsidian.core import Core, VaultBusyError
+from wikianywhere.engines.claude_obsidian.search import Search
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
 from wikianywhere.wikis import Wiki

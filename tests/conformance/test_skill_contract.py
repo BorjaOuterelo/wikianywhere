@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from tests.conformance.conftest import UPSTREAM, load
-from wikianywhere.skills import SKILL_NAMES, skill_text
+from wikianywhere.engines.claude_obsidian.skills import SKILL_NAMES, skill_text
 
 RULES = [
     "test_persistent_content_has_an_explicit_trust_boundary",

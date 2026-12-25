@@ -6,9 +6,9 @@ import pytest
 from mcp import Client
 from mcp.extensions.skills.client import SkillsClientExtension
 
-from wikianywhere.core import Core
+from wikianywhere.engines.claude_obsidian.core import Core
+from wikianywhere.engines.claude_obsidian.skills import SKILL_NAMES
 from wikianywhere.server import TOOL_NAMES, build_server
-from wikianywhere.skills import SKILL_NAMES
 from wikianywhere.vault import Vault
 from wikianywhere.wikis import Wiki
 

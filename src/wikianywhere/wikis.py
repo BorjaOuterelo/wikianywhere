@@ -14,9 +14,9 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from wikianywhere.changes import Changes
-from wikianywhere.core import Core
-from wikianywhere.search import DEFAULT_LIMIT, Passage, Search
+from wikianywhere.engines.claude_obsidian.changes import Changes
+from wikianywhere.engines.claude_obsidian.core import Core
+from wikianywhere.engines.claude_obsidian.search import DEFAULT_LIMIT, Passage, Search
 from wikianywhere.vault import Vault
 
 PARAMETER = "wiki"

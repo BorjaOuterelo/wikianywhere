@@ -5,8 +5,13 @@ from pathlib import Path
 
 import pytest
 
+from wikianywhere.engines.claude_obsidian.skills import (
+    SKILL_NAMES,
+    SkillName,
+    skill_text,
+    skills_directory,
+)
 from wikianywhere.server import TOOL_NAMES
-from wikianywhere.skills import SKILL_NAMES, SkillName, skill_text, skills_directory
 
 UPSTREAM = Path(__file__).parents[1] / "vendor/claude-obsidian"
 

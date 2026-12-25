@@ -7,7 +7,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from wikianywhere.core import Core, CoreError
+from wikianywhere.engines.claude_obsidian.core import Core, CoreError
 
 DEFAULT_LIMIT = 5
 # Long enough for the next change of a series to arrive first.

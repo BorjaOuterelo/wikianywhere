@@ -19,8 +19,8 @@ from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from wikianywhere.core import Core, Plan, VaultChangedError
-from wikianywhere.ledgers import (
+from wikianywhere.engines.claude_obsidian.core import Core, Plan, VaultChangedError
+from wikianywhere.engines.claude_obsidian.ledgers import (
     CLAIM_LEDGER,
     SOURCE_LEDGER,
     ClaimInput,

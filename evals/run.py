@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from wikianywhere.core import Core
+from wikianywhere.engines.claude_obsidian.core import Core
 
 UPSTREAM = Path(__file__).parents[1] / "vendor/claude-obsidian"
 SCENARIOS = json.loads((UPSTREAM / "tests/fixtures/forward/scenarios.json").read_text())

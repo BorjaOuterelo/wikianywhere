@@ -99,7 +99,7 @@ jobs:
           for part in claude_obsidian config scripts templates; do
             diff --recursive --exclude=__pycache__ \
               "$GITHUB_WORKSPACE/vendor/claude-obsidian/$part" \
-              wheel/lib/python*/site-packages/wikianywhere/_core/"$part"
+              wheel/lib/python*/site-packages/wikianywhere/engines/claude_obsidian/_core/"$part"
           done
 
   image:

@@ -16,7 +16,7 @@ from wikianywhere.app import build_app, open_wikis
 from wikianywhere.auth.passwords import hash_password
 from wikianywhere.auth.store import AuthStore, hash_token
 from wikianywhere.config import ConfigError, Settings
-from wikianywhere.core import Core, CoreError
+from wikianywhere.engines.claude_obsidian.core import Core, CoreError
 from wikianywhere.server import build_server
 
 MIN_PASSWORD_LENGTH = 12

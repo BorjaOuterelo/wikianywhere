@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from wikianywhere.core import Core
-from wikianywhere.search import Search
+from wikianywhere.engines.claude_obsidian.core import Core
+from wikianywhere.engines.claude_obsidian.search import Search
 
 
 @pytest.fixture

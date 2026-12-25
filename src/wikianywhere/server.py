@@ -17,10 +17,16 @@ from pydantic import Field
 
 from wikianywhere import __version__
 from wikianywhere.auth.provider import WRITE
-from wikianywhere.changes import ChangeError, ChangeRequest, Mode, Preview, Receipt
-from wikianywhere.core import CoreError, VaultBusyError, VaultChangedError
-from wikianywhere.search import DEFAULT_LIMIT, Passage
-from wikianywhere.skills import SkillName, skill_text, skills_directory
+from wikianywhere.engines.claude_obsidian.changes import (
+    ChangeError,
+    ChangeRequest,
+    Mode,
+    Preview,
+    Receipt,
+)
+from wikianywhere.engines.claude_obsidian.core import CoreError, VaultBusyError, VaultChangedError
+from wikianywhere.engines.claude_obsidian.search import DEFAULT_LIMIT, Passage
+from wikianywhere.engines.claude_obsidian.skills import SkillName, skill_text, skills_directory
 from wikianywhere.vault import Listing, Note, Vault, VaultPathError
 from wikianywhere.wikis import FoundPassage, Wiki, by_name, for_each_wiki, search_all
 

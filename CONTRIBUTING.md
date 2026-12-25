@@ -29,10 +29,9 @@ problems.
 | `examples/engine/` | An engine to copy. [The guide](docs/engines.md) explains it |
 | `tests/` | Tests, laid out like the source |
 | `evals/` | Scenarios for a real Claude: `make eval` and `make eval-engines` |
-| `scripts/` | A speed comparison of engines |
+| `scripts/` | A speed comparison of engines, and a trial of the image before a release |
 | `vendor/claude-obsidian/` | The core, pinned and [never edited](docs/upgrading-the-core.md) |
 | `docs/conformance.md` | How we stay [true to claude-obsidian](docs/conformance.md) |
-| `scripts/` | A trial of the image before a release |
 | `plugin/` | The Claude Code plugin |
 | `deploy/` | Files that `compose.yaml` uses |
 

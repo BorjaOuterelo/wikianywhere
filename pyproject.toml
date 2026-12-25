@@ -88,7 +88,7 @@ select = ["A", "B", "C4", "D1", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "R
 [tool.mypy]
 strict = true
 explicit_package_bases = true
-mypy_path = "src"
+mypy_path = "src:evals"
 files = ["src", "tests", "evals", "docs", "scripts"]
 exclude = ["^vendor/"]
 

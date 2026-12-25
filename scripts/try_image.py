@@ -66,14 +66,14 @@ async def _wait_until_ready(url: str) -> None:
 async def _save(url: str, token: str, number: int) -> str | None:
     """Return what went wrong. Raising inside a session would hide it in its task group."""
     title = f"Trial {number}"
-    page = f"---\ntype: concept\ntitle: {title}\n---\n\n# {title}\n\nAbout trialword{number}.\n"
-    change = {"operation": "markdown", "files": [{"path": _path(number), "content": page}]}
+    page = f"---\nsummary: {title}\n---\n\n# {title}\n\nAbout trialword{number}.\n"
+    change = {"title": title, "files": [{"path": _path(number), "content": page}]}
     async with connect(url, token) as client:
         preview = await client.call_tool("preview_change", {"change": change})
-        if preview.is_error or not preview.structured_content:
+        answer = preview.structured_content
+        if preview.is_error or not answer or not answer["ready"]:
             return str(preview.content)
-        approval = {"approval_sha256": preview.structured_content["approval_sha256"]}
-        receipt = await client.call_tool("apply_change", approval)
+        receipt = await client.call_tool("apply_change", {"change_id": answer["change_id"]})
         return str(receipt.content) if receipt.is_error else None
 
 
@@ -92,7 +92,7 @@ async def _missing_pages(url: str, token: str) -> list[str]:
 
 
 def _path(number: int) -> str:
-    return f"wiki/concepts/trial-{number}.md"
+    return f"wiki/Trial {number}.md"
 
 
 def _since(started: float) -> str:

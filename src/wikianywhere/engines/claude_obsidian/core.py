@@ -13,6 +13,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from wikianywhere.engines.base import BusyError, EngineError, PageChangedError
+
 EXIT_VAULT_CHANGED = 75
 LOCK_TIMEOUT = "LOCK_TIMEOUT"
 DEFAULT_TIMEOUT_SECONDS = 120.0
@@ -25,7 +27,7 @@ _CORE_HOME_CANDIDATES = (
 _INHERITED_ENVIRONMENT = ("HOME", "PATH", "TMPDIR", "TZ")
 
 
-class CoreError(Exception):
+class CoreError(EngineError):
     """The core refused a request or failed."""
 
     def __init__(self, code: str, message: str) -> None:
@@ -34,16 +36,16 @@ class CoreError(Exception):
         self.code = code
 
 
-class VaultChangedError(CoreError):
+class VaultChangedError(CoreError, PageChangedError):
     """The vault changed since it was read."""
 
 
-class VaultBusyError(CoreError):
+class VaultBusyError(CoreError, BusyError):
     """Another program is writing. The same request can work a moment later."""
 
 
 @dataclass(frozen=True, slots=True)
-class Plan:
+class CorePlan:
     """A dry run, pinned so that applying it repeats exactly the same command."""
 
     command: tuple[str, ...]
@@ -83,7 +85,7 @@ class Core:
             return False
         command = ("init", str(self.vault), *self._stamp("init"))
         result = self._cli(*command)
-        self.apply_plan(Plan(command, result["approved_plan_sha256"], result))
+        self.apply_plan(CorePlan(command, result["approved_plan_sha256"], result))
         return True
 
     def doctor(self) -> dict[str, Any]:
@@ -113,13 +115,13 @@ class Core:
         options = [f"--mode={mode}"] if mode else []
         return self.script("wiki-mode.py", "route", *options, "--", kind, title).strip()
 
-    def plan(self, *command: str) -> Plan:
+    def plan(self, *command: str) -> CorePlan:
         """Dry-run a core command that applies its own reviewed plan."""
         pinned = (*command, "--vault", str(self.vault), *self._stamp(command[0]))
         result = self._cli(*pinned)
-        return Plan(pinned, result.get("approved_plan_sha256"), result)
+        return CorePlan(pinned, result.get("approved_plan_sha256"), result)
 
-    def apply_plan(self, plan: Plan) -> dict[str, Any]:
+    def apply_plan(self, plan: CorePlan) -> dict[str, Any]:
         """Apply exactly what `plan` showed and return the transaction's result."""
         if plan.approval_sha256 is None:
             raise CoreError("NOTHING_TO_APPLY", "this plan changes nothing")

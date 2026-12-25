@@ -9,7 +9,6 @@ from typing import Self
 from urllib.parse import urlsplit
 
 from wikianywhere.auth.passwords import PasswordHashError, parse_hash
-from wikianywhere.vault import DEFAULT_FOLDERS
 
 PREFIX = "WIKIANYWHERE_"
 _SECRETS = ("PASSWORD_HASH", "TOKEN_HASH")
@@ -43,7 +42,7 @@ class Settings:
     host: str
     port: int
     public_url: str
-    folders: tuple[str, ...]
+    folders: tuple[str, ...] | None  # None: whatever the engine shares
     allowed_redirects: tuple[str, ...]
     password_hash: str | None = field(repr=False)
     token_hash: str | None = field(repr=False)
@@ -117,9 +116,9 @@ def _public_url(value: str) -> str:
     return value.rstrip("/")
 
 
-def _folders(value: str | None) -> tuple[str, ...]:
+def _folders(value: str | None) -> tuple[str, ...] | None:
     if value is None:
-        return DEFAULT_FOLDERS
+        return None
     folders = tuple(_split(value))
     valid = all("/" not in name and (name == ".raw" or name[0] != ".") for name in folders)
     if not valid or "wiki" not in folders:

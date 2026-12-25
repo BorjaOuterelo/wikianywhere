@@ -8,7 +8,7 @@ description: "Get oriented in the user's Obsidian wiki and choose the right wiki
 The vault lives on the user's own server. Its tools are the only way to reach it:
 never look for it on this computer.
 
-1. Call `wiki_overview`. It returns the recent context, the index, the filing mode
+1. Call `open_wiki`. It returns the recent context, the index, the filing mode
    and whether the vault is healthy.
 2. If the user only wants to know where things stand, summarize that and stop.
 3. Otherwise pick one skill and follow it. If you can't load skills, call

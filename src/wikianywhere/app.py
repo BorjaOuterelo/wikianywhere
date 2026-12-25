@@ -18,10 +18,8 @@ from wikianywhere.auth.login import LoginPage
 from wikianywhere.auth.provider import READ, SCOPES, OwnerProvider
 from wikianywhere.auth.store import AuthStore
 from wikianywhere.config import Settings
-from wikianywhere.engines.claude_obsidian.core import Core
-from wikianywhere.engines.claude_obsidian.search import REFRESH_DELAY_SECONDS
+from wikianywhere.engines.claude_obsidian import ClaudeObsidianEngine
 from wikianywhere.server import build_server
-from wikianywhere.vault import Vault
 from wikianywhere.wikis import Wiki
 
 MAX_PUBLIC_BODY = 64 * 1024
@@ -79,7 +77,7 @@ def build_app(settings: Settings) -> Starlette:
     @asynccontextmanager
     async def lifespan(running: Starlette) -> AsyncIterator[Any]:
         for wiki in wikis:
-            wiki.search.refresh_soon()
+            wiki.engine.warm()
         with closing(store):
             async with serve(running) as state:
                 yield state
@@ -89,13 +87,12 @@ def build_app(settings: Settings) -> Starlette:
 
 
 def open_wikis(settings: Settings) -> list[Wiki]:
-    """Open every wiki in the settings, each with its own core and index."""
+    """Open every wiki in the settings, each with its own engine and state."""
     return [
         Wiki(
-            Core(path),
-            Vault(path, folders=settings.folders),
+            ClaudeObsidianEngine(path, settings.state_dir / "wikis" / name),
+            folders=settings.folders,
             name=name,
-            refresh_delay=REFRESH_DELAY_SECONDS,
         )
         for name, path in settings.vaults.items()
     ]

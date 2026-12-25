@@ -59,10 +59,10 @@ Claude Code ─────────────────┴─► wikiany
 
 | Tool | Writes | Purpose |
 |---|---|---|
-| `wiki_overview` | no | Hot cache, index, mode and health in one call |
+| `open_wiki` | no | Hot cache, index, mode and health in one call |
 | `search_wiki` | no | Ranked passages from the core's BM25 index |
-| `read_notes` | no | Several files in one call, each with its SHA-256 |
-| `list_notes` | no | Paths under `wiki/`, `inbox/` or `.raw/` |
+| `read_pages` | no | Several files in one call, each with its SHA-256 |
+| `list_pages` | no | Paths under `wiki/`, `inbox/` or `.raw/` |
 | `lint_wiki` | no | The core's deterministic lint report |
 | `get_workflow` | no | Skill text, for chats that can't load MCP skills |
 | `preview_change` | no | Validate one complete change of any kind below and return a plan |
@@ -101,9 +101,9 @@ an exception to the core's rules.
 ### Preview and apply
 
 1. `preview_change` builds the bundle, runs the core's `workflow inspect` and
-   stores it under the returned `approval_sha256`. Nothing is written.
+   stores it under the returned `change_id`. Nothing is written.
 2. Claude shows the summary to the user.
-3. `apply_change(approval_sha256)` runs `workflow apply` with that hash.
+3. `apply_change(change_id)` runs `workflow apply` with that hash.
 
 If a file changed in between, the core exits 75 and nothing is written. Previews
 are kept in memory, expire after 30 minutes and are limited in number.

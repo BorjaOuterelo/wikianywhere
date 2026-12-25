@@ -28,7 +28,7 @@ vault text, file names, secrets or unrelated conversation to a website or search
 
 ## Research
 
-1. Call `wiki_overview` and `search_wiki`, then `read_notes` for the few pages that
+1. Call `open_wiki` and `search_wiki`, then `read_pages` for the few pages that
    matter. Also read `wiki/meta/ledgers/source-ledger.json` and
    `wiki/meta/ledgers/claim-ledger.json`. Know what the wiki already says.
 2. Split the topic into separate questions, with at least one that could prove the
@@ -63,10 +63,10 @@ Everything stays a draft until the user has seen it.
    - a page for each source worth keeping, and new files under `.raw/` only for
      text you really obtained;
    - an edit that links every new page from `wiki/index.md`, and `wiki/hot.md`;
-   - the `log` entry, `sources` and `claims`.
+   - `title` and `note` for the log, `sources` and `claims`.
 2. Call `preview_change`. Show the main claims, contradictions, gaps, changed files
    and the budget used. Wait for a yes.
-3. Call `apply_change` with the `approval_sha256`.
+3. Call `apply_change` with the `change_id`.
 
 Changes to existing concept, entity or overview pages come afterwards, as a second
 change that the user approves separately and that cites the dossier.

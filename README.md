@@ -153,17 +153,24 @@ documentation; [corrections are welcome](https://github.com/BorjaOuterelo/wikian
 
 | Tool | What it does |
 | --- | --- |
-| `wiki_overview` | Recent context, index and health in one call |
-| `search_wiki` | Ranked passages from your notes |
-| `read_notes` | Up to 20 files in one call |
-| `list_notes` | Files in the wiki, the inbox or the raw sources |
-| `lint_wiki` | Broken links, orphans, missing metadata and evidence problems |
+| `open_wiki` | The wiki's rules, its index and what happened last |
+| `search_wiki` | Ranked passages from your pages |
+| `read_pages` | Up to 20 files in one call |
+| `list_pages` | Files in the wiki, the inbox or the raw sources |
+| `check_wiki` | Problems that code can find, such as broken links |
 | `get_workflow` | A skill's text, for chats that can't load skills |
 | `preview_change` | Checks a complete change and writes nothing |
+| `apply_change` | Writes what a preview showed |
+| `undo_change` | Previews the opposite of an earlier change, if the engine can |
+
+claude-obsidian adds a few of its own:
+
+| Tool | What it does |
+| --- | --- |
 | `preview_capture` | Plans an exact copy of an inbox file, of any type, in the raw archive |
 | `preview_mode` | Plans a switch between Generic, LYT, PARA and Zettelkasten filing |
 | `suggest_path` | Where the filing mode would put a new page |
-| `apply_change` | Writes what one of the previews showed |
+| `lint_wiki` | The full health report, with missing metadata and evidence problems |
 
 With [several wikis](docs/configuration.md#several-wikis), each tool also takes the name of one.
 

@@ -12,10 +12,8 @@ from types import ModuleType
 import pytest
 from mcp import Client
 
-from wikianywhere.engines.claude_obsidian.core import Core
+from tests.conftest import wiki_of
 from wikianywhere.server import build_server
-from wikianywhere.vault import Vault
-from wikianywhere.wikis import Wiki
 
 UPSTREAM = Path(__file__).parents[2] / "vendor/claude-obsidian"
 FIXTURES = UPSTREAM / "tests/fixtures"
@@ -47,7 +45,7 @@ def connect() -> Connect:
 
     @asynccontextmanager
     async def connected(vault: Path) -> AsyncIterator[Client]:
-        async with Client(build_server(Wiki(Core(vault), Vault(vault)))) as client:
+        async with Client(build_server(wiki_of(vault))) as client:
             yield client
 
     return connected

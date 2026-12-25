@@ -4,9 +4,9 @@ import hashlib
 import json
 import logging
 import threading
-from dataclasses import dataclass
 from pathlib import Path
 
+from wikianywhere.engines.base import Passage
 from wikianywhere.engines.claude_obsidian.core import Core, CoreError
 
 DEFAULT_LIMIT = 5
@@ -15,15 +15,6 @@ REFRESH_DELAY_SECONDS = 3.0
 MAX_WAIT_SECONDS = 10.0
 
 logger = logging.getLogger("wikianywhere.search")
-
-
-@dataclass(frozen=True)
-class Passage:
-    """A ranked piece of one wiki page."""
-
-    path: str
-    text: str
-    score: float
 
 
 class Search:

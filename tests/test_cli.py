@@ -86,7 +86,7 @@ def test_doctor_names_what_is_wrong(capsys: pytest.CaptureFixture[str]) -> None:
 
     output = capsys.readouterr().out
     assert "FAIL credentials" in output
-    assert "FAIL vault" in output
+    assert "FAIL wiki" in output
 
 
 def test_serve_explains_a_missing_vault(
@@ -226,5 +226,5 @@ def test_doctor_checks_every_wiki(
     assert main(["doctor"]) == 1
 
     output = capsys.readouterr().out
-    assert "ok   bikes: vault" in output
-    assert "FAIL finances: vault" in output
+    assert "ok   bikes: wiki" in output
+    assert "FAIL finances: wiki" in output

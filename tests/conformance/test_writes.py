@@ -41,7 +41,8 @@ async def test_hostile_transactions_are_refused(vault: Path, connect: Connect, n
     change = {
         "operation": bundle["operation_type"],
         "files": files,
-        "log": {"title": "Hostile", "body": "Hostile."},
+        "title": "Hostile",
+        "note": "Hostile.",
     }
 
     async with connect(vault) as client:
@@ -67,7 +68,8 @@ async def test_honest_transactions_give_upstreams_result(
             append("wiki/index.md", expected, vault),
             append("wiki/hot.md", expected, vault),
         ],
-        "log": {"title": title, "body": body},
+        "title": title,
+        "note": body,
     }
     if change["operation"] == "ingest":
         source = {
@@ -85,8 +87,8 @@ async def test_honest_transactions_give_upstreams_result(
         preview = await client.call_tool("preview_change", {"change": change})
         assert preview.structured_content, preview.content
         assert preview.structured_content["problems"] == []
-        approval = preview.structured_content["approval_sha256"]
-        applied = await client.call_tool("apply_change", {"approval_sha256": approval})
+        approval = preview.structured_content["change_id"]
+        applied = await client.call_tool("apply_change", {"change_id": approval})
 
     assert not applied.is_error, applied.content
     assert (vault / page).read_text() == expected[page]

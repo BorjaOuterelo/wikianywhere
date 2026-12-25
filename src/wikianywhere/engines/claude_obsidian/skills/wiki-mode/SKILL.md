@@ -14,19 +14,19 @@ description: "Read or change the wiki's filing methodology and suggest destinati
 
 ## Read and route
 
-- `wiki_overview` returns the current mode.
+- `open_wiki` returns the current mode.
 - `suggest_path` returns a destination for a kind of page and a title. Pass `mode` to
   try another mode without setting it. It only suggests: a project, area or MOC that
   the user names wins.
 
 ## Change the mode
 
-1. Call `wiki_overview`, then try `suggest_path` for a few real titles in the
+1. Call `open_wiki`, then try `suggest_path` for a few real titles in the
    current mode and in the new one, so the user can compare.
 2. Call `preview_mode` with the new mode.
 3. Show the old mode, the new mode and the changed file. Ask if the user hasn't
    already chosen the mode explicitly.
-4. Call `apply_change` with the `approval_sha256`.
+4. Call `apply_change` with the `change_id`.
 
 Only future pages are affected. Never move, rename or rewrite existing notes as part
 of this. If the user wants that, plan it as separate changes.

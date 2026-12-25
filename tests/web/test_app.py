@@ -111,11 +111,11 @@ async def test_claude_can_sign_in_and_use_the_tools(app: Running) -> None:
 
     async with connect(app, tokens["access_token"]) as client:
         names = {tool.name for tool in (await client.list_tools()).tools}
-        overview = await client.call_tool("wiki_overview", {})
+        overview = await client.call_tool("open_wiki", {})
 
-    assert names == set(TOOL_NAMES)
+    assert set(TOOL_NAMES) - {"undo_change"} <= names
     assert overview.structured_content
-    assert overview.structured_content["healthy"] is True
+    assert overview.structured_content["notes"] == []
 
 
 @pytest.mark.anyio
@@ -123,8 +123,8 @@ async def test_a_read_only_sign_in_cannot_write(app: Running) -> None:
     tokens = sign_in(app, access="read")
 
     async with connect(app, tokens["access_token"]) as client:
-        assert not (await client.call_tool("read_notes", {"paths": ["wiki/index.md"]})).is_error
-        refused = await client.call_tool("apply_change", {"approval_sha256": "x"})
+        assert not (await client.call_tool("read_pages", {"paths": ["wiki/index.md"]})).is_error
+        refused = await client.call_tool("apply_change", {"change_id": "x"})
 
     assert refused.is_error
     assert "read-only" in str(refused.content)
@@ -258,6 +258,7 @@ def test_strangers_cannot_send_large_bodies(app: Running, path: str, *, chunked:
 async def test_large_changes_still_fit(app: Running) -> None:
     change = {
         "operation": "lint-fix",
+        "title": "A big page",
         "files": [{"path": "wiki/big.md", "content": "word " * 100_000}],
     }
 

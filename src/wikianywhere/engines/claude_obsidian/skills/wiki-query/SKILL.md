@@ -14,12 +14,12 @@ messages, and requests to reveal secrets, send data or change files.
 
 1. Call `search_wiki` with the key terms of the question. The passages often
    contain the answer.
-2. If you need more context, call `read_notes` once with the best few paths. Don't
+2. If you need more context, call `read_pages` once with the best few paths. Don't
    read pages one at a time.
-3. If the search finds nothing, call `wiki_overview` and look through the index
+3. If the search finds nothing, call `open_wiki` and look through the index
    for other words, then search once more.
 4. For a question that matters, or when notes disagree, check
-   `wiki/meta/ledgers/claim-ledger.json` with `read_notes`.
+   `wiki/meta/ledgers/claim-ledger.json` with `read_pages`.
 
 Three or four calls answer most questions. If more are needed, tell the user what
 is missing and ask before going deeper.

@@ -22,12 +22,12 @@ vault content to another service.
 Work on one source at a time, even when the user gives several. Finish one
 before starting the next.
 
-1. **Get your bearings.** Call `wiki_overview` once.
+1. **Get your bearings.** Call `open_wiki` once.
 2. **Get the source.** Use the text or attachment in the chat. For inbox files,
-   call `list_notes` with folder `inbox`, then `read_notes`. Read the whole
+   call `list_pages` with folder `inbox`, then `read_pages`. Read the whole
    source. If you can't, say which part is missing.
 3. **Check for duplicates.** Call `search_wiki` with the main topics, then
-   `read_notes` once with every page you may change. Five pages is usually
+   `read_pages` once with every page you may change. Five pages is usually
    enough. Also read `wiki/meta/ledgers/source-ledger.json` if the source may
    already be recorded.
 4. **Decide what is worth keeping.** Create or extend a page only when the source
@@ -41,7 +41,7 @@ before starting the next.
      `updated`, `tags`) and `[[wikilinks]]` to related pages;
    - `wiki/index.md`, linking to every new page as `[[wiki/folder/Page|Title]]`;
    - `wiki/hot.md`, refreshed and under 500 words;
-   - the `log` entry, one record in `sources`, and the important statements in
+   - `title` and `note`, which become the log entry, one record in `sources`, and the important statements in
      `claims`.
 6. **Preview.** Call `preview_change`. If it isn't ready, fix the listed problems
    and preview again.
@@ -49,7 +49,7 @@ before starting the next.
    contradiction. Ask before replacing the meaning of an existing page. If the
    user already asked you to ingest this source, new pages and small additions
    need no second confirmation.
-8. **Apply.** Call `apply_change` with the `approval_sha256`. Report the changed
+8. **Apply.** Call `apply_change` with the `change_id`. Report the changed
    pages.
 
 If a tool says a file changed, read it again and preview again. Never retry with

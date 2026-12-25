@@ -7,8 +7,10 @@ from pathlib import Path
 import pytest
 
 from tests.conformance.conftest import UPSTREAM, load
-from wikianywhere.engines.claude_obsidian.skills import SKILL_NAMES, skill_text
+from wikianywhere.engines.claude_obsidian import ClaudeObsidianEngine
+from wikianywhere.skills import skill_names, skill_text
 
+SKILLS = ClaudeObsidianEngine.skills
 RULES = [
     "test_persistent_content_has_an_explicit_trust_boundary",
     "test_ambiguous_skill_routes_are_narrowed",
@@ -20,8 +22,8 @@ def test_our_skills_follow_upstreams_rules(rule: str, tmp_path: Path) -> None:
     for folder in ("skills", "agents"):
         shutil.copytree(UPSTREAM / folder, tmp_path / folder)
     shutil.copy(UPSTREAM / "SECURITY.md", tmp_path)
-    for name in SKILL_NAMES:
-        (tmp_path / "skills" / name / "SKILL.md").write_text(skill_text(name))
+    for name in skill_names(SKILLS):
+        (tmp_path / "skills" / name / "SKILL.md").write_text(skill_text(SKILLS, name))
     rules = load(UPSTREAM / "tests/test_knowledge_contracts.py")
     vars(rules)["ROOT"] = tmp_path
     [case] = [value for value in vars(rules).values() if _has(value, rule)]

@@ -16,7 +16,7 @@ from wikianywhere.app import build_app, open_wikis
 from wikianywhere.auth.passwords import hash_password
 from wikianywhere.auth.store import AuthStore, hash_token
 from wikianywhere.config import ConfigError, Settings
-from wikianywhere.engines.claude_obsidian.core import Core, CoreError
+from wikianywhere.engines.base import Engine, EngineError
 from wikianywhere.server import build_server
 
 MIN_PASSWORD_LENGTH = 12
@@ -31,7 +31,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     command: Callable[[], int] = _parser().parse_args(arguments).run
     try:
         return command()
-    except (CommandError, ConfigError, CoreError) as error:
+    except (CommandError, ConfigError, EngineError) as error:
         print(f"wikianywhere: {error}", file=sys.stderr)
         return 1
 
@@ -88,8 +88,9 @@ def _init() -> int:
     _check_apart(settings)
     if settings.wikis:
         settings.vault.mkdir(exist_ok=True)
-    for path in settings.vaults.values():
-        if Core(path).init():
+    for wiki in open_wikis(settings):
+        path = wiki.engine.wiki
+        if wiki.engine.create():
             print(f"The wiki is ready in {path}")
         else:
             print(f"{path} is already a wiki; nothing changed")
@@ -101,14 +102,14 @@ def _doctor() -> int:
     checks: list[tuple[str, Callable[[], object]]] = [("credentials", settings.require_credentials)]
     if settings.wikis:
         checks.append(("wikis", partial(_check_apart, settings)))
-    for name, path in settings.vaults.items():
-        core, label = Core(path), f"{name}: " if settings.wikis else ""
-        checks += [(f"{label}vault", partial(_healthy, core)), (f"{label}notes", core.lint)]
+    for wiki in open_wikis(settings):
+        engine, label = wiki.engine, f"{wiki.name}: " if settings.wikis else ""
+        checks += [(f"{label}wiki", partial(_healthy, engine)), (f"{label}pages", engine.check)]
     failed = False
     for name, check in checks:
         try:
             check()
-        except (CommandError, ConfigError, CoreError) as error:
+        except (CommandError, ConfigError, EngineError) as error:
             failed = True
             print(f"FAIL {name}: {error}")
         else:
@@ -165,8 +166,6 @@ def _check_apart(settings: Settings) -> None:
             raise CommandError(f"{path} is a symbolic link: use a real folder")
 
 
-def _healthy(core: Core) -> None:
-    report = core.doctor()
-    if not report["ok"]:
-        failing = [name for name, passed in report["checks"].items() if not passed]
-        raise CommandError(f"these checks failed: {', '.join(failing)}")
+def _healthy(engine: Engine) -> None:
+    if notes := engine.open().notes:
+        raise CommandError("; ".join(notes))

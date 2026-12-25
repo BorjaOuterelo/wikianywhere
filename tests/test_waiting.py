@@ -13,13 +13,15 @@ from pathlib import Path
 import pytest
 from mcp import Client
 
+from tests.conftest import wiki_of
 from tests.test_server import call, failure, tea
-from wikianywhere.engines.claude_obsidian.changes import ChangeRequest, Changes, FileChange
+from wikianywhere.engines.base import FileChange
+from wikianywhere.engines.claude_obsidian import ClaudeObsidianEngine
+from wikianywhere.engines.claude_obsidian.changes import ChangeRequest, Changes
 from wikianywhere.engines.claude_obsidian.core import Core, VaultBusyError
 from wikianywhere.engines.claude_obsidian.search import Search
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
-from wikianywhere.wikis import Wiki
 
 SLOW = 0.5
 
@@ -27,7 +29,7 @@ SLOW = 0.5
 def page(name: str) -> ChangeRequest:
     path = f"wiki/concepts/{name}.md"
     content = f"---\ntype: concept\ntitle: {name}\n---\n\n# {name}\n\nAbout {name}.\n"
-    return ChangeRequest(operation="markdown", files=[FileChange(path=path, content=content)])
+    return ChangeRequest(title=name, files=[FileChange(path=path, content=content)])
 
 
 @pytest.fixture
@@ -59,7 +61,7 @@ def running(core: Core, monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
 def test_changes_wait_for_each_other(core: Core, vault: Path, running: list[int]) -> None:
     changes = Changes(core, Vault(vault))
-    approvals = [changes.preview(page(name)).approval_sha256 or "" for name in ("A", "B", "C")]
+    approvals = [changes.plan(page(name)) for name in ("A", "B", "C")]
 
     with ThreadPoolExecutor() as pool:
         receipts = list(pool.map(changes.apply, approvals))
@@ -70,7 +72,7 @@ def test_changes_wait_for_each_other(core: Core, vault: Path, running: list[int]
 
 def test_a_search_waits_for_a_change(core: Core, vault: Path, running: list[int]) -> None:
     changes, search = Changes(core, Vault(vault)), Search(core)
-    approval = changes.preview(page("Matcha")).approval_sha256 or ""
+    approval = changes.plan(page("Matcha"))
 
     with ThreadPoolExecutor() as pool:
         applied = pool.submit(changes.apply, approval)
@@ -78,7 +80,7 @@ def test_a_search_waits_for_a_change(core: Core, vault: Path, running: list[int]
             time.sleep(0.01)
         found = pool.submit(search.query, "matcha")
 
-        assert applied.result().changed_paths == ["wiki/concepts/Matcha.md"]
+        assert applied.result().paths == ["wiki/concepts/Matcha.md"]
         assert found.result()[0].path == "wiki/concepts/Matcha.md"
     assert max(running) == 1
 
@@ -184,29 +186,30 @@ def test_a_failed_update_is_left_to_the_next_search(
 
 @pytest.mark.anyio
 async def test_a_change_updates_the_index(core: Core, vault: Path) -> None:
-    wiki = Wiki(core, Vault(vault), refresh_delay=0.01)
-    search = wiki.search
+    wiki = wiki_of(vault, refresh_delay=0.01)
+    assert isinstance(wiki.engine, ClaudeObsidianEngine)
+    search = wiki.engine.index
     async with Client(build_server(wiki)) as client:
         preview = await call(client, "preview_change", change=tea())
         assert not search.is_fresh
-        await call(client, "apply_change", approval_sha256=preview["approval_sha256"])
+        await call(client, "apply_change", change_id=preview["change_id"])
 
     wait_until(lambda: search.is_fresh)
 
 
 @pytest.mark.anyio
 async def test_a_busy_wiki_asks_for_the_same_call_again(core: Core, vault: Path) -> None:
-    async with Client(build_server(Wiki(core, Vault(vault)))) as client:
+    async with Client(build_server(wiki_of(vault))) as client:
         preview = await call(client, "preview_change", change=tea())
-        approval = preview["approval_sha256"]
+        approval = preview["change_id"]
         with lock_held_by_another_program(core):
-            message = await failure(client, "apply_change", approval_sha256=approval)
+            message = await failure(client, "apply_change", change_id=approval)
             searching = await failure(client, "search_wiki", query="tea")
 
         assert "same call again" in message
         assert "preview" not in message
         assert "same call again" in searching
-        await call(client, "apply_change", approval_sha256=approval)
+        await call(client, "apply_change", change_id=approval)
 
 
 def test_a_busy_wiki_has_its_own_error(core: Core) -> None:

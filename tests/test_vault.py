@@ -1,5 +1,6 @@
 import hashlib
 import os
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -142,3 +143,14 @@ def test_a_caller_can_raise_the_limit_for_one_read(vault: Path) -> None:
 
 def test_a_folder_may_end_with_a_slash(vault: Path) -> None:
     assert Vault(vault).list_files("wiki/") == Vault(vault).list_files("wiki")
+
+
+def test_accents_match_in_both_unicode_forms(tmp_path: Path) -> None:
+    """A Mac may store `á` as two characters, while Claude writes one."""
+    folder = tmp_path / unicodedata.normalize("NFD", "wiki/Fotografía")
+    folder.mkdir(parents=True)
+    (folder / unicodedata.normalize("NFD", "Cámara.md")).write_text("x")
+
+    assert Vault(tmp_path).read("wiki/Fotografía/Cámara.md").text == "x"
+    with pytest.raises(FileNotFoundError):
+        Vault(tmp_path).read("wiki/Fotografía/Lente.md")

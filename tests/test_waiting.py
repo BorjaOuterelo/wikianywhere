@@ -19,6 +19,7 @@ from wikianywhere.core import Core, VaultBusyError
 from wikianywhere.search import Search
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
+from wikianywhere.wikis import Wiki
 
 SLOW = 0.5
 
@@ -183,8 +184,9 @@ def test_a_failed_update_is_left_to_the_next_search(
 
 @pytest.mark.anyio
 async def test_a_change_updates_the_index(core: Core, vault: Path) -> None:
-    search = Search(core, refresh_delay=0.01)
-    async with Client(build_server(core, Vault(vault), search=search)) as client:
+    wiki = Wiki(core, Vault(vault), refresh_delay=0.01)
+    search = wiki.search
+    async with Client(build_server(wiki)) as client:
         preview = await call(client, "preview_change", change=tea())
         assert not search.is_fresh
         await call(client, "apply_change", approval_sha256=preview["approval_sha256"])
@@ -194,7 +196,7 @@ async def test_a_change_updates_the_index(core: Core, vault: Path) -> None:
 
 @pytest.mark.anyio
 async def test_a_busy_wiki_asks_for_the_same_call_again(core: Core, vault: Path) -> None:
-    async with Client(build_server(core, Vault(vault))) as client:
+    async with Client(build_server(Wiki(core, Vault(vault)))) as client:
         preview = await call(client, "preview_change", change=tea())
         approval = preview["approval_sha256"]
         with lock_held_by_another_program(core):

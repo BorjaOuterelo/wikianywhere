@@ -26,13 +26,20 @@ MAX_PARALLEL_SEARCHES = 2  # A small NAS has two cores.
 class Wiki:
     """One vault and everything that belongs to it alone."""
 
-    def __init__(self, core: Core, vault: Vault, *, name: str = "wiki") -> None:
+    def __init__(
+        self,
+        core: Core,
+        vault: Vault,
+        *,
+        name: str = "wiki",
+        refresh_delay: float | None = None,
+    ) -> None:
         """Serve the vault that `core` and `vault` share, under `name`."""
         self.name = name
         self.core = core
         self.vault = vault
         self.changes = Changes(core, vault)
-        self.search = Search(core)
+        self.search = Search(core, refresh_delay=refresh_delay)
 
 
 # Types that tools return can't use slots: the SDK reads defaults from class attributes.

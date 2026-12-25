@@ -21,6 +21,7 @@ from wikianywhere.config import Settings
 from wikianywhere.core import Core
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
+from wikianywhere.wikis import Wiki
 
 MAX_PUBLIC_BODY = 64 * 1024
 MAX_LOGGED_PATH = 80
@@ -40,8 +41,7 @@ def build_app(settings: Settings) -> Starlette:
         extra_redirects=settings.allowed_redirects,
     )
     server = build_server(
-        Core(settings.vault),
-        Vault(settings.vault, folders=settings.folders),
+        *open_wikis(settings),
         auth_provider=provider,
         auth=AuthSettings(
             issuer_url=AnyHttpUrl(settings.public_url),
@@ -82,6 +82,14 @@ def build_app(settings: Settings) -> Starlette:
 
     app.router.lifespan_context = lifespan
     return app
+
+
+def open_wikis(settings: Settings) -> list[Wiki]:
+    """Open every wiki in the settings, each with its own core and index."""
+    return [
+        Wiki(Core(path), Vault(path, folders=settings.folders), name=name)
+        for name, path in settings.vaults.items()
+    ]
 
 
 class LogRequests:

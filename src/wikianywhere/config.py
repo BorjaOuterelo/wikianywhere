@@ -15,6 +15,7 @@ PREFIX = "WIKIANYWHERE_"
 _SECRETS = ("PASSWORD_HASH", "TOKEN_HASH")
 _KNOWN = {
     "VAULT",
+    "WIKIS",
     "STATE_DIR",
     "HOST",
     "PORT",
@@ -37,6 +38,7 @@ class Settings:
     """Validated server settings."""
 
     vault: Path
+    wikis: tuple[str, ...]
     state_dir: Path
     host: str
     port: int
@@ -60,6 +62,7 @@ class Settings:
         host, port = values.get("HOST", "127.0.0.1"), _port(values.get("PORT", "8765"))
         return cls(
             vault=Path(values.get("VAULT", "vault")).expanduser().absolute(),
+            wikis=_wikis(values.get("WIKIS")),
             state_dir=Path(values.get("STATE_DIR", "state")).expanduser().absolute(),
             host=host,
             port=port,
@@ -69,6 +72,13 @@ class Settings:
             password_hash=_password_hash(_secret(values, "PASSWORD_HASH")),
             token_hash=_token_hash(_secret(values, "TOKEN_HASH")),
         )
+
+    @property
+    def vaults(self) -> dict[str, Path]:
+        """Every vault to serve, by name. Several wikis are folders inside `vault`."""
+        if not self.wikis:
+            return {"vault": self.vault}
+        return {name: self.vault / name for name in self.wikis}
 
     @property
     def mcp_url(self) -> str:
@@ -118,6 +128,20 @@ def _folders(value: str | None) -> tuple[str, ...]:
             "and hide other dot folders"
         )
     return folders
+
+
+def _wikis(value: str | None) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    names = tuple(_split(value))
+    # Some disks don't tell capitals apart, so two such names could be one folder.
+    different = len({name.casefold() for name in names}) == len(names)
+    if not names or not different or not all(re.fullmatch(r"\w[\w-]*", name) for name in names):
+        raise ConfigError(
+            "WIKIANYWHERE_WIKIS must list different folder names, separated by commas. "
+            "Use letters, digits, - and _"
+        )
+    return names
 
 
 def _secret(values: Mapping[str, str], name: str) -> str | None:

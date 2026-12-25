@@ -30,6 +30,10 @@ through a network share, sign in to the share as the same user.
 settings, and stops if a file is already in the way. Claude can use only the folders
 in `WIKIANYWHERE_FOLDERS`, so your other notes stay private.
 
+**Several wikis?** To keep subjects such as bikes and finances apart, list them in
+`WIKIANYWHERE_WIKIS`. Each one becomes a folder inside `VAULT_PATH`. See
+[several wikis](configuration.md#several-wikis).
+
 ## 2. Create the password and the wiki
 
 ```sh

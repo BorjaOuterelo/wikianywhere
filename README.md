@@ -87,6 +87,9 @@ app without it gets the same instructions from a tool, `get_workflow`.
   exactly that preview, all or nothing, and refuses if a file has changed since.
 - **Sources you can trace.** Raw sources are never edited, and a ledger links each
   claim to its evidence.
+- **One wiki or several.** Keep subjects such as bikes and finances as separate vaults on one
+  server. Claude can search all of them to find the right one. See
+  [several wikis](docs/configuration.md#several-wikis).
 - **Your own sign-in.** One owner, one password, and a read-only option for each app.
 - **No lock-in.** The vault is a folder of Markdown files. Remove wikianywhere and
   everything still opens in Obsidian.
@@ -161,6 +164,8 @@ documentation; [corrections are welcome](https://github.com/BorjaOuterelo/wikian
 | `preview_mode` | Plans a switch between Generic, LYT, PARA and Zettelkasten filing |
 | `suggest_path` | Where the filing mode would put a new page |
 | `apply_change` | Writes what one of the previews showed |
+
+With [several wikis](docs/configuration.md#several-wikis), each tool also takes the name of one.
 
 There is no tool that deletes a file or runs a command.
 

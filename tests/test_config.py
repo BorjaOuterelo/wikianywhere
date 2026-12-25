@@ -39,6 +39,20 @@ def test_reads_every_setting() -> None:
     assert settings.allowed_redirects == ("https://a.example/cb", "https://b.example/cb")
 
 
+def test_one_vault_is_the_default() -> None:
+    assert load(WIKIANYWHERE_VAULT="/data/vault").vaults == {"vault": Path("/data/vault")}
+
+
+def test_several_wikis_are_folders_inside_the_vault_folder() -> None:
+    settings = load(WIKIANYWHERE_VAULT="/data", WIKIANYWHERE_WIKIS="bikes, finances, economía-2")
+
+    assert settings.vaults == {
+        "bikes": Path("/data/bikes"),
+        "finances": Path("/data/finances"),
+        "economía-2": Path("/data/economía-2"),
+    }
+
+
 def test_refuses_to_start_without_credentials() -> None:
     with pytest.raises(ConfigError, match="WIKIANYWHERE_PASSWORD_HASH"):
         Settings.from_environment({}).require_credentials()
@@ -61,6 +75,11 @@ def test_a_token_alone_is_enough() -> None:
         ("WIKIANYWHERE_FOLDERS", "../elsewhere"),
         ("WIKIANYWHERE_FOLDERS", "wiki,.vault-meta"),
         ("WIKIANYWHERE_FOLDERS", "inbox"),
+        ("WIKIANYWHERE_WIKIS", "bikes,../finances"),
+        ("WIKIANYWHERE_WIKIS", "bikes,.hidden"),
+        ("WIKIANYWHERE_WIKIS", "bikes,home/garden"),
+        ("WIKIANYWHERE_WIKIS", "bikes,Bikes"),
+        ("WIKIANYWHERE_WIKIS", ","),
     ],
 )
 def test_bad_values_name_the_setting(name: str, value: str) -> None:

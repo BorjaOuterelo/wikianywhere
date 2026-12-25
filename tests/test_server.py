@@ -10,13 +10,14 @@ from wikianywhere.core import Core
 from wikianywhere.server import TOOL_NAMES, build_server
 from wikianywhere.skills import SKILL_NAMES
 from wikianywhere.vault import Vault
+from wikianywhere.wikis import Wiki
 
 pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
 async def client(core: Core, vault: Path) -> AsyncIterator[Client]:
-    server = build_server(core, Vault(vault))
+    server = build_server(Wiki(core, Vault(vault)))
     async with Client(server, extensions=[SkillsClientExtension()]) as connected:
         yield connected
 

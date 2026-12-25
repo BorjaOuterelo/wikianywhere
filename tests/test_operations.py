@@ -11,6 +11,7 @@ from mcp import Client
 from wikianywhere.core import Core
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
+from wikianywhere.wikis import Wiki
 
 pytestmark = pytest.mark.anyio
 
@@ -19,7 +20,7 @@ NODE = {"id": "a", "type": "text", "text": "Hi", "x": 0, "y": 0, "width": 100, "
 
 @pytest.fixture
 async def client(core: Core, vault: Path) -> AsyncIterator[Client]:
-    async with Client(build_server(core, Vault(vault))) as connected:
+    async with Client(build_server(Wiki(core, Vault(vault)))) as connected:
         yield connected
 
 

@@ -29,7 +29,7 @@ and the same write checks.
 
 - Replacing claude-obsidian. We vendor it unmodified and send fixes upstream.
 - Syncing files. Syncthing already does this well.
-- Multiple users. One server serves one owner and one vault.
+- Multiple users. One server serves one owner.
 - Fetching web pages or parsing PDFs on the server. Claude does that and sends text.
 
 ## Architecture
@@ -48,6 +48,7 @@ Claude Code ─────────────────┴─► wikiany
 | `core` | Run the vendored CLI and turn its exit codes into typed errors |
 | `vault` | Bounded, confined reads |
 | `search` | Keep the core's BM25 index fresh and query it |
+| `wikis` | Keep several wikis apart, and search all of them |
 | `changes` | Turn a small change request into a transaction bundle; hold previews |
 | `auth` | OAuth login for one owner, plus static tokens |
 | `server` | Define the MCP tools and attach the skills |
@@ -106,6 +107,13 @@ an exception to the core's rules.
 
 If a file changed in between, the core exits 75 and nothing is written. Previews
 are kept in memory, expire after 30 minutes and are limited in number.
+
+### Several wikis
+
+A server may hold several wikis. Each has its own core, reader, search index and pending
+previews. With more than one, every tool except `get_workflow` takes a `wiki`, and only
+`search_wiki` may leave it out. With one, the tools are the same as if this feature didn't
+exist. See [decision 5](adr/0005-several-wikis-as-separate-vaults.md).
 
 ## Skills
 

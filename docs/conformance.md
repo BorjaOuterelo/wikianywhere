@@ -7,7 +7,7 @@ pinned submodule, so an upgrade brings new expectations with it.
 | What | How | Where |
 | --- | --- | --- |
 | The core we ship | Upstream's whole test suite, run with our Python. CI also compares the packaged core with the submodule, file by file | `make test-core` |
-| Functional tests | 176 of upstream's own tests, run with our tools in place of upstream's functions. Each request also goes to the original on a copy of the vault, and both must accept or refuse it and leave the same files | `make test` |
+| Functional tests | 176 of upstream's own tests, run with our tools in place of upstream's functions. Each request also goes to the original on a copy of the vault, and both must accept or refuse it and leave the same files. All run again on a server with a second wiki, which must stay untouched | `make test` |
 | Evidence | Upstream's rules for accepted claims, independent sources and contradictions, sent as a chat would | `make test` |
 | Search | Upstream's 14 labeled queries go through `search_wiki`. Every ranking must equal the one from upstream's evaluator | `make test` |
 | Lint | `lint_wiki` must report the same findings as upstream's engine on its broken vault and its sample vault | `make test` |

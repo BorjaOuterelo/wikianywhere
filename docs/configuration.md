@@ -7,6 +7,7 @@ Settings are environment variables. With Docker Compose, put them in `.env`; the
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `WIKIANYWHERE_VAULT` | `vault` | The vault folder. `/vault` in the container |
+| `WIKIANYWHERE_WIKIS` | | Names of [several separate wikis](#several-wikis), such as `bikes,finances` |
 | `WIKIANYWHERE_STATE_DIR` | `state` | Sign-ins, outside the vault. `/state` in the container |
 | `WIKIANYWHERE_PUBLIC_URL` | `http://127.0.0.1:PORT` | The address people use, without `/mcp`. Must be `https://` unless it is this machine |
 | `WIKIANYWHERE_PASSWORD_HASH` | | Output of `hash-password` |
@@ -33,6 +34,29 @@ With Docker, write `docker compose run --rm wikianywhere COMMAND`.
 | `hash-password` | Hash the password for the login page |
 | `create-token` | Create a token and its hash |
 | `disconnect-all` | Cancel the access of every app that signed in with the password |
+
+## Several wikis
+
+One server can hold several wikis. Name them, and run `init`:
+
+```sh
+WIKIANYWHERE_WIKIS=bikes,finances,home
+```
+
+Each name is a folder inside `WIKIANYWHERE_VAULT`, and a complete vault: it has its own
+notes, sources, index, log, filing mode and search index. In Obsidian, open each folder as
+a vault of its own.
+
+They behave like separate vaults of claude-obsidian. Every tool works in one wiki, and an
+approved change can't be applied in another. The exception is `search_wiki`, which looks in
+all of them when Claude doesn't name one, so that Claude can find the right wiki.
+
+- **It is not access control.** An app that you connect can read every wiki on the server.
+  To keep notes away from some apps, run a second server for them.
+- **To split off an existing wiki,** stop the server and make a backup. Move all the files of
+  the vault, including the hidden ones, into a folder such as `home` inside it. The server
+  refuses to start while the outer folder is still a wiki.
+- `WIKIANYWHERE_FOLDERS` applies to every wiki.
 
 ## Sign-in
 

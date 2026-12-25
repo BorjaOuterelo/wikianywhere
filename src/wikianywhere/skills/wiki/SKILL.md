@@ -32,6 +32,19 @@ never look for it on this computer.
 Don't widen the request. A question is read-only: save its answer only if the user
 asks. Never store the conversation because it is ending.
 
+## Several wikis
+
+If the tools ask for a `wiki`, the server holds several, such as `bikes` and `finances`.
+They are as separate as different vaults.
+
+- Work in the wiki that the user names. If they name none, call `search_wiki` without
+  `wiki`: it looks in all of them and says which one holds each passage.
+- For new content, choose the wiki by its subject, and say which one you chose. If two
+  could fit, or none does, ask before you write.
+- Use the same `wiki` in every call of one task. An approval works only in its own wiki.
+- Never link to a page in another wiki, because Obsidian can't follow it. Copy or combine
+  notes across wikis only if the user asks.
+
 ## Every change
 
 - Put everything that belongs together in one change. Preview it, show it, then

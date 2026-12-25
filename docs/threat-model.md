@@ -74,6 +74,9 @@ them. This page says what that risks, what protects you and what doesn't.
 - **Your tunnel provider.** Cloudflare can see the traffic. Tailscale Funnel passes it on
   encrypted, and HTTPS ends in your own container.
 - **The machine itself.** Its administrators can read the vault, which is not encrypted.
+- **One wiki from another.** Several wikis on one server share one sign-in. An app that you
+  connect can read them all, so a hostile note in one could ask for text from another. Run a
+  second server for notes that need their own access.
 - **Lost files.** wikianywhere is not a backup.
 - **The `stdio` command** has no sign-in. It trusts the user who starts it.
 

@@ -28,6 +28,7 @@ from tests.conformance.conftest import package
 from wikianywhere.core import Core
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
+from wikianywhere.wikis import Wiki
 
 LOG = "wiki/log.md"
 # The API has no "generic" operation. "markdown" has the same scope: anything in wiki/.
@@ -51,9 +52,10 @@ class RefusedError(Exception):
 class Api:
     """wikianywhere's tools, called from upstream's synchronous tests."""
 
-    def __init__(self) -> None:
-        """Start with no servers and no calls."""
+    def __init__(self, neighbor: Path | None = None) -> None:
+        """Start with no servers and no calls. Each server also holds `neighbor`, if given."""
         self.calls = 0
+        self._neighbor = neighbor
         self._servers: dict[Path, Any] = {}
         self._reviewed: dict[str, tuple[str, str]] = {}
         self._applied: dict[tuple[Path, str], tuple[str, Any]] = {}
@@ -62,7 +64,12 @@ class Api:
         """Call one tool of the server for `vault`."""
         self.calls += 1
         if vault not in self._servers:
-            self._servers[vault] = build_server(Core(vault), Vault(vault))
+            wikis = [Wiki(Core(vault), Vault(vault), name="tested")]
+            if self._neighbor:
+                wikis.append(Wiki(Core(self._neighbor), Vault(self._neighbor), name="neighbor"))
+            self._servers[vault] = build_server(*wikis)
+        if self._neighbor:
+            arguments["wiki"] = "tested"
 
         async def run() -> Any:
             async with Client(self._servers[vault]) as client:

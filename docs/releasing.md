@@ -10,11 +10,27 @@ Nobody edits a version by hand:
    `fix` raises the patch version and `feat` the minor version.
 2. [release-please](https://github.com/googleapis/release-please) keeps a release pull request
    open with the next version and changelog.
-3. Merging it tags the release. The same workflow publishes the Python package and the
-   container image, each with a signed record of where it was built.
+3. Try the image `edge` on a real NAS, as described below.
+4. Merging the release pull request tags the release. The same workflow publishes the Python package and the container image, each with a
+   signed record of where it was built.
 
 GitHub doesn't run checks on a pull request that a workflow opened with its default token.
 Close and reopen the release pull request to start them.
+
+## Try it before the release
+
+Every merge to `main` that passes the tests publishes the image `edge`. Copy the folder `scripts`
+to a machine like the ones people use, such as a NAS with hard disks, and run:
+
+```sh
+docker pull ghcr.io/borjaouterelo/wikianywhere:edge
+scripts/try-image.sh
+```
+
+It starts the image with an empty wiki, saves four pages at the same time, finds each of them and
+removes the container and the wiki. It opens no port and never touches your real wiki. If it
+fails, fix that before you release. `edge` is for testing: it can break, and the version it
+reports is the last release.
 
 ## One-time setup
 

@@ -32,6 +32,7 @@ problems.
 | `scripts/` | A speed comparison of engines |
 | `vendor/claude-obsidian/` | The core, pinned and [never edited](docs/upgrading-the-core.md) |
 | `docs/conformance.md` | How we stay [true to claude-obsidian](docs/conformance.md) |
+| `scripts/` | A trial of the image before a release |
 | `plugin/` | The Claude Code plugin |
 | `deploy/` | Files that `compose.yaml` uses |
 

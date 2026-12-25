@@ -14,7 +14,8 @@ make setup
 make check
 ```
 
-`make check` runs what CI runs: style, types and tests. `make format` fixes most style
+`make check` runs style, types and tests. CI adds more Python versions, the package and the image,
+and after merging also macOS. `make format` fixes most style
 problems.
 
 ## Where things are

@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "43 4 * * 1"
 
 permissions:
   contents: read
@@ -44,9 +46,10 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         python: ["3.12", "3.13", "3.14"]
-        include:
-          - os: macos-latest
-            python: "3.14"
+        # A macOS machine often takes 5 to 10 minutes to arrive, so pull requests don't wait for it.
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request' && '[]'
+          || '[{"os": "macos-latest", "python": "3.14"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

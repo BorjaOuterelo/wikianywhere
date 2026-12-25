@@ -2,6 +2,7 @@
 
 import os
 import re
+import runpy
 import subprocess
 import sys
 import threading
@@ -30,6 +31,20 @@ def test_every_task_is_measured_for_both_engines(tmp_path: Path) -> None:
     assert len(rows) == 9
     assert all(re.fullmatch(r"\| [^|]+ \| \d+\.\d{3} \| \d+\.\d{3} \|", row) for row in rows)
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.anyio
+async def test_nothing_waits_to_write_into_a_folder_that_is_gone(tmp_path: Path) -> None:
+    earlier = set(threading.enumerate())
+
+    await runpy.run_path(str(SCRIPT))["measure"]("plain", tmp_path, 3, 1)
+
+    late = [
+        thread
+        for thread in threading.enumerate()
+        if isinstance(thread, threading.Timer) and not thread.finished.is_set()
+    ]
+    assert set(late) <= earlier
 
 
 @pytest.mark.anyio

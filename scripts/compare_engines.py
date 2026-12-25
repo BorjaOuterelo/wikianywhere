@@ -17,6 +17,7 @@ import tempfile
 import time
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -72,34 +73,38 @@ async def measure(name: str, folder: Path, pages: int, repeat: int) -> dict[str,
         times[task].append(time.perf_counter() - start)
         return result
 
-    async with Client(build_server(Wiki(engine))) as client:
+    # Close it, or it writes into the folder again after that is removed.
+    with closing(engine):
+        async with Client(build_server(Wiki(engine))) as client:
 
-        async def call(tool: str, **arguments: Any) -> Any:
-            result = await client.call_tool(tool, arguments)
-            if result.is_error:
-                raise RuntimeError(f"{tool}: {result.content}")
-            return result.structured_content
+            async def call(tool: str, **arguments: Any) -> Any:
+                result = await client.call_tool(tool, arguments)
+                if result.is_error:
+                    raise RuntimeError(f"{tool}: {result.content}")
+                return result.structured_content
 
-        async def save(count: int, turn: int) -> None:
-            files = [
-                {"path": f"wiki/{title}.md", "content": text.page(title)}
-                for title in (f"New {count} {turn} {number}" for number in range(count))
-            ]
-            change = {"title": f"Save {count} {turn}", "note": "Test.", "files": files}
-            kind = f"{count} page{'s' if count > 1 else ''}"
-            preview = await timed(f"Preview {kind}", call("preview_change", change=change))
-            if not preview["ready"]:
-                raise RuntimeError(f"{name} refuses the change: {preview['problems']}")
-            await timed(f"Save {kind}", call("apply_change", change_id=preview["change_id"]))
+            async def save(count: int, turn: int) -> None:
+                files = [
+                    {"path": f"wiki/{title}.md", "content": text.page(title)}
+                    for title in (f"New {count} {turn} {number}" for number in range(count))
+                ]
+                change = {"title": f"Save {count} {turn}", "note": "Test.", "files": files}
+                kind = f"{count} page{'s' if count > 1 else ''}"
+                preview = await timed(f"Preview {kind}", call("preview_change", change=change))
+                if not preview["ready"]:
+                    raise RuntimeError(f"{name} refuses the change: {preview['problems']}")
+                await timed(f"Save {kind}", call("apply_change", change_id=preview["change_id"]))
 
-        await timed("First search of all", call("search_wiki", query=text.query()))
-        for turn in range(repeat):
-            for count in (1, 5):
-                await save(count, turn)
-                await timed("First search after a save", call("search_wiki", query=text.query()))
-            await timed("Search", call("search_wiki", query=text.query()))
-            await timed("Open", call("open_wiki"))
-            await timed("Check", call("check_wiki"))
+            await timed("First search of all", call("search_wiki", query=text.query()))
+            for turn in range(repeat):
+                for count in (1, 5):
+                    await save(count, turn)
+                    await timed(
+                        "First search after a save", call("search_wiki", query=text.query())
+                    )
+                await timed("Search", call("search_wiki", query=text.query()))
+                await timed("Open", call("open_wiki"))
+                await timed("Check", call("check_wiki"))
     return {task: statistics.median(values) for task, values in times.items()}
 
 

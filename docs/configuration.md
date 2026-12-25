@@ -8,13 +8,14 @@ Settings are environment variables. With Docker Compose, put them in `.env`; the
 | --- | --- | --- |
 | `WIKIANYWHERE_VAULT` | `vault` | The vault folder. `/vault` in the container |
 | `WIKIANYWHERE_WIKIS` | | Names of [several separate wikis](#several-wikis), such as `bikes,finances` |
-| `WIKIANYWHERE_STATE_DIR` | `state` | Sign-ins, outside the vault. `/state` in the container |
+| `WIKIANYWHERE_ENGINE` | [see below](#engines) | How the wiki is kept: `plain`, `claude-obsidian`, or one that you installed |
+| `WIKIANYWHERE_STATE_DIR` | `state` | Sign-ins, search index and history, outside the vault. `/state` in the container |
 | `WIKIANYWHERE_PUBLIC_URL` | `http://127.0.0.1:PORT` | The address people use, without `/mcp`. Must be `https://` unless it is this machine |
 | `WIKIANYWHERE_PASSWORD_HASH` | | Output of `hash-password` |
 | `WIKIANYWHERE_PASSWORD_HASH_FILE` | | A file with that hash, such as a Docker secret |
 | `WIKIANYWHERE_TOKEN_HASH` | | Output of `create-token`, for apps without a browser |
 | `WIKIANYWHERE_TOKEN_HASH_FILE` | | A file with that hash |
-| `WIKIANYWHERE_FOLDERS` | `wiki,inbox,.raw` | Top-level folders Claude may use. Must include `wiki` |
+| `WIKIANYWHERE_FOLDERS` | all folders of the engine | Top-level folders Claude may use. Must include `wiki` |
 | `WIKIANYWHERE_ALLOWED_REDIRECTS` | | Extra OAuth return addresses, separated by commas. Claude's are built in |
 | `WIKIANYWHERE_HOST` | `127.0.0.1` | The address to listen on. `0.0.0.0` in the container |
 | `WIKIANYWHERE_PORT` | `8765` | The port to listen on |
@@ -34,6 +35,18 @@ With Docker, write `docker compose run --rm wikianywhere COMMAND`.
 | `hash-password` | Hash the password for the login page |
 | `create-token` | Create a token and its hash |
 | `disconnect-all` | Cancel the access of every app that signed in with the password |
+
+## Engines
+
+An engine decides how a wiki is searched, checked and changed. One server has one engine.
+Without `WIKIANYWHERE_ENGINE`:
+
+- wikis with a `.claude-obsidian.json` keep the engine `claude-obsidian`, so an update never
+  changes it for you;
+- new wikis get the default, `claude-obsidian`;
+- if only some of your wikis have that file, the server asks you to choose.
+
+`doctor` shows the engine and its version.
 
 ## Several wikis
 

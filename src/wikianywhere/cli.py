@@ -16,6 +16,7 @@ from wikianywhere.app import build_app, open_wikis
 from wikianywhere.auth.passwords import hash_password
 from wikianywhere.auth.store import AuthStore, hash_token
 from wikianywhere.config import ConfigError, Settings
+from wikianywhere.engines import choose, installed
 from wikianywhere.engines.base import Engine, EngineError
 from wikianywhere.server import build_server
 
@@ -102,7 +103,14 @@ def _doctor() -> int:
     checks: list[tuple[str, Callable[[], object]]] = [("credentials", settings.require_credentials)]
     if settings.wikis:
         checks.append(("wikis", partial(_check_apart, settings)))
-    for wiki in open_wikis(settings):
+    try:
+        name = choose(settings.engine, list(settings.vaults.values()))
+        wikis = open_wikis(settings)
+        checks.append((f"engine {name}, from {installed()[name]}", lambda: None))
+    except ConfigError as error:
+        wikis = []
+        checks.append(("engine", partial(_fail, str(error))))
+    for wiki in wikis:
         engine, label = wiki.engine, f"{wiki.name}: " if settings.wikis else ""
         checks += [(f"{label}wiki", partial(_healthy, engine)), (f"{label}pages", engine.check)]
     failed = False
@@ -164,6 +172,10 @@ def _check_apart(settings: Settings) -> None:
     for path in settings.vaults.values():
         if path.is_symlink():
             raise CommandError(f"{path} is a symbolic link: use a real folder")
+
+
+def _fail(reason: str) -> None:
+    raise CommandError(reason)
 
 
 def _healthy(engine: Engine) -> None:

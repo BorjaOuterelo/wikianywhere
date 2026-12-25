@@ -1,6 +1,7 @@
 """Assemble the HTTP application: MCP endpoint, OAuth endpoints and login page."""
 
 import logging
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, closing
 from typing import Any
@@ -18,7 +19,7 @@ from wikianywhere.auth.login import LoginPage
 from wikianywhere.auth.provider import READ, SCOPES, OwnerProvider
 from wikianywhere.auth.store import AuthStore
 from wikianywhere.config import Settings
-from wikianywhere.engines.claude_obsidian import ClaudeObsidianEngine
+from wikianywhere.engines import choose, load
 from wikianywhere.server import build_server
 from wikianywhere.wikis import Wiki
 
@@ -77,7 +78,7 @@ def build_app(settings: Settings) -> Starlette:
     @asynccontextmanager
     async def lifespan(running: Starlette) -> AsyncIterator[Any]:
         for wiki in wikis:
-            wiki.engine.warm()
+            threading.Thread(target=wiki.engine.warm, daemon=True).start()
         with closing(store):
             async with serve(running) as state:
                 yield state
@@ -87,10 +88,12 @@ def build_app(settings: Settings) -> Starlette:
 
 
 def open_wikis(settings: Settings) -> list[Wiki]:
-    """Open every wiki in the settings, each with its own engine and state."""
+    """Open every wiki in the settings with the chosen engine, each with its own state."""
+    chosen = choose(settings.engine, list(settings.vaults.values()))
+    engine = load(chosen)
     return [
         Wiki(
-            ClaudeObsidianEngine(path, settings.state_dir / "wikis" / name),
+            engine(path, settings.state_dir / "wikis" / name / chosen),
             folders=settings.folders,
             name=name,
         )

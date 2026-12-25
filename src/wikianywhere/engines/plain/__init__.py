@@ -64,6 +64,7 @@ class _Work:
 class PlainEngine(Engine):
     """A wiki of Markdown pages that Claude writes, with sources that nobody changes."""
 
+    api = 1
     change = PlainChange
     writable = ("wiki", "raw", "inbox")
 

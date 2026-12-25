@@ -178,7 +178,8 @@ class Tool:
 class Engine(ABC):
     """One wiki, and one way to work with it. Every method may be called from any thread."""
 
-    api: ClassVar[int] = API
+    api: ClassVar[int]
+    """The version of this interface that the engine was written for: `api = 1`."""
     folders: ClassVar[Sequence[str]] = ("wiki", "raw", "inbox")
     writable: ClassVar[Sequence[str]] = ("wiki", "raw")
     change: ClassVar[type[Change]] = Change
@@ -235,7 +236,7 @@ class Engine(ABC):
         return ()
 
     def warm(self) -> None:
-        """Get ready in the background. Called once, when the server starts."""
+        """Get ready, in a thread of its own. Called once, when the server starts."""
         return
 
 

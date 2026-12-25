@@ -42,6 +42,7 @@ class LintReport:
 class ClaudeObsidianEngine(Engine):
     """Every operation runs in the vendored claude-obsidian, which validates each change."""
 
+    api = 1
     folders = ("wiki", "inbox", RAW)
     writable = ("wiki", RAW, ".vault-meta")
     change = ChangeRequest

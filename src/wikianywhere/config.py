@@ -15,6 +15,7 @@ _SECRETS = ("PASSWORD_HASH", "TOKEN_HASH")
 _KNOWN = {
     "VAULT",
     "WIKIS",
+    "ENGINE",
     "STATE_DIR",
     "HOST",
     "PORT",
@@ -38,6 +39,7 @@ class Settings:
 
     vault: Path
     wikis: tuple[str, ...]
+    engine: str | None  # None: the one that fits the wikis
     state_dir: Path
     host: str
     port: int
@@ -62,6 +64,7 @@ class Settings:
         return cls(
             vault=Path(values.get("VAULT", "vault")).expanduser().absolute(),
             wikis=_wikis(values.get("WIKIS")),
+            engine=values.get("ENGINE"),
             state_dir=Path(values.get("STATE_DIR", "state")).expanduser().absolute(),
             host=host,
             port=port,

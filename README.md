@@ -156,7 +156,8 @@ claude mcp add wiki --env WIKIANYWHERE_VAULT="$WIKIANYWHERE_VAULT" -- "$PWD/.ven
 
 ### Claude Code plugin
 
-The plugin adds a skill that helps you deploy, connect and repair your server:
+The plugin adds a skill that finds out why your server doesn't answer, and helps you plan one. It
+installs nothing:
 
 ```
 /plugin install wikianywhere --marketplace BorjaOuterelo/wikianywhere

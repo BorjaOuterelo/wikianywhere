@@ -46,7 +46,8 @@ Without `WIKIANYWHERE_ENGINE`:
 - new wikis get the default, `claude-obsidian`;
 - if only some of your wikis have that file, the server asks you to choose.
 
-`doctor` shows the engine and its version.
+`doctor` shows the engine and its version. [Engines](engines.md) explains how they differ and how to
+write your own.
 
 ## Several wikis
 

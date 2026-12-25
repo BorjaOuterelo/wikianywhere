@@ -44,11 +44,14 @@ them. This page says what that risks, what protects you and what doesn't.
 
 - The skills and server instructions tell Claude to treat notes as data. This helps, but
   no instruction can guarantee it.
-- What an injected instruction could do is limited: no tool deletes a file, runs a
-  command, reaches the internet or leaves the allowed folders. Raw sources can't be
-  changed.
+- What an injected instruction could do is limited: no tool runs a command, reaches the internet or leaves the allowed folders. Sources can't be
+  changed. With `plain`, a page can be deleted, and that can be undone for 90 days.
 - Writing takes a preview and a separate call. Claude's apps can ask you to approve
   `apply_change` each time. Keep that on if you ingest text you don't trust.
+- With `plain`, Claude follows `wiki/rules.md` in every chat, so a hostile source could try to
+  change it. Such a change can contain nothing else, its preview shows the whole new text, and
+  Claude must get a clear yes. The rules decide only how pages are written and organized, never
+  what Claude may do. Read a change of the rules before you approve it.
 - **What remains:** Claude may have other tools in the same chat, such as web access. A
   hostile note could try to make it send your notes elsewhere. Connect as read-only, or
   turn other tools off, when you work with untrusted sources.
@@ -61,12 +64,20 @@ them. This page says what that risks, what protects you and what doesn't.
 
 **Damage by mistake**
 
-- Changes are applied by claude-obsidian's transactions: all files or none, and only if
-  no file has changed since the preview.
-- A capture can only copy from `inbox/`, and the copy is named after its own hash.
+- A change is made completely or not at all, also in a power cut, and only if no file has changed
+  since the preview. `plain` does this with its own record of each change, and `claude-obsidian` with
+  its transactions.
+- `plain` can undo changes for 90 days. That history is in the state folder. It is not a backup.
 - Paths are checked against the allowed folders. Hidden files, symbolic links and special
   files are refused.
 - The container has no root, no capabilities and a read-only disk.
+
+**Engines from others**
+
+- An engine is code that runs inside the server. It can read the notes and the sign-ins. No test
+  can prove that it is honest, so install one only if you trust its author.
+- The server imports only the engine that you name, never one that is merely installed.
+- claude-obsidian runs in a process of its own, without the server's secrets.
 
 ## Not protected
 

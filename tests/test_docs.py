@@ -15,6 +15,7 @@ PAGES = [
     *ROOT.glob("*.md"),
     *ROOT.glob("docs/**/*.md"),
     *ROOT.glob("plugin/**/*.md"),
+    *ROOT.glob("examples/**/*.md"),
     *ROOT.glob(".github/**/*.md"),
 ]
 
@@ -26,6 +27,12 @@ def test_local_links_lead_somewhere(page: Path) -> None:
     targets += re.findall(r'(?:src|srcset|href)="(?!https?://|#)([^"#]+)', text)
 
     assert [target for target in targets if not (page.parent / target).exists()] == []
+
+
+def test_the_code_in_the_guide_is_the_code_of_the_example() -> None:
+    [code] = re.findall(r"```python\n(.*?)```", (ROOT / "docs/engines.md").read_text(), re.DOTALL)
+
+    assert code == (ROOT / "examples/engine/src/wiki_example/exact.py").read_text()
 
 
 def test_every_setting_is_documented() -> None:

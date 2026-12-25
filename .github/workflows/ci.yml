@@ -102,6 +102,34 @@ jobs:
               wheel/lib/python*/site-packages/wikianywhere/engines/claude_obsidian/_core/"$part"
           done
 
+  # The example is what authors copy, so it must work outside of this repository.
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv build --wheel
+      - name: Install the example next to the wheel and use it
+        working-directory: ${{ runner.temp }}
+        env:
+          WIKIANYWHERE_ENGINE: example
+          WIKIANYWHERE_VAULT: ${{ runner.temp }}/vault
+          WIKIANYWHERE_TOKEN_HASH: "0000000000000000000000000000000000000000000000000000000000000000"
+        run: |
+          uv venv engine
+          uv pip install --python engine "$GITHUB_WORKSPACE"/dist/*.whl "$GITHUB_WORKSPACE/examples/engine" pytest
+          engine/bin/pytest "$GITHUB_WORKSPACE/examples/engine"
+          engine/bin/python -m wikianywhere.testing example
+          engine/bin/python -m wikianywhere.testing example-exact
+          engine/bin/wikianywhere init
+          engine/bin/wikianywhere doctor
+
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -131,7 +159,7 @@ jobs:
   # One name to require in branch protection, whatever the matrix contains.
   ci:
     if: always()
-    needs: [lint, test, core, package, image]
+    needs: [lint, test, core, package, engine, image]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -140,4 +168,4 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
-          test "$RESULTS" = "success success success success success"
+          test "$RESULTS" = "success success success success success success"

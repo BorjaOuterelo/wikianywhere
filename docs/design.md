@@ -115,6 +115,13 @@ previews. With more than one, every tool except `get_workflow` takes a `wiki`, a
 `search_wiki` may leave it out. With one, the tools are the same as if this feature didn't
 exist. See [decision 5](adr/0005-several-wikis-as-separate-vaults.md).
 
+### Waiting for each other
+
+The core locks the vault while it writes, and gives up after ten seconds. On a NAS with hard
+disks one change can take longer, so the server makes changes and index updates wait in line
+before they reach the core. If another program holds the lock, the tool asks Claude to make the
+same call again: a preview stays valid.
+
 ## Skills
 
 The server ships 13 of claude-obsidian's 15 skills over the

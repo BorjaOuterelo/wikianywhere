@@ -18,7 +18,7 @@ from pydantic import Field
 from wikianywhere import __version__
 from wikianywhere.auth.provider import WRITE
 from wikianywhere.changes import ChangeError, ChangeRequest, Mode, Preview, Receipt
-from wikianywhere.core import CoreError, VaultChangedError
+from wikianywhere.core import CoreError, VaultBusyError, VaultChangedError
 from wikianywhere.search import DEFAULT_LIMIT, Passage
 from wikianywhere.skills import SkillName, skill_text, skills_directory
 from wikianywhere.vault import Listing, Note, Vault, VaultPathError
@@ -251,7 +251,9 @@ def build_server(
         """
         _require_write()
         with _explained():
-            return wiki.changes.apply(approval_sha256)
+            receipt = wiki.changes.apply(approval_sha256)
+        wiki.search.refresh_soon()
+        return receipt
 
     return server
 
@@ -313,6 +315,11 @@ def _explained() -> Iterator[None]:
     """Turn expected failures into messages the model can act on."""
     try:
         yield
+    except VaultBusyError as error:
+        raise ToolError(
+            "the wiki is busy with another change, and nothing was written: "
+            "wait a few seconds, then make exactly the same call again"
+        ) from error
     except VaultChangedError as error:
         raise ToolError(
             f"{error}. Nothing was written: read the files again, then call preview_change"

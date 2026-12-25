@@ -125,23 +125,23 @@ class Engine(ABC):  # as in the spec: create, open, search, check, plan, apply, 
 
 ```python
 class EngineTests:
-    def make(self, wiki: Path, state: Path) -> Engine: ...         # the author writes this
-    def page(self, path: str, text: str) -> Change: ...            # default: a plain Change
+    def make(self, wiki: Path, state: Path) -> Engine: ...  # the author writes this
+    def page(self, path: str, text: str) -> Change: ...  # default: a plain Change
 ```
 
 - [ ] Write the tests as methods of `EngineTests`:
 
 ```python
-test_create_twice_changes_nothing              # second create() is False, same files
-test_a_plan_writes_nothing                     # hash of the wiki is equal before and after
-test_a_change_is_applied_as_planned            # the page holds exactly the text; paths in receipt
-test_a_new_page_is_found_at_once               # search(...).pages[0].path is the page
+test_create_twice_changes_nothing  # second create() is False, same files
+test_a_plan_writes_nothing  # hash of the wiki is equal before and after
+test_a_change_is_applied_as_planned  # the page holds exactly the text; paths in receipt
+test_a_new_page_is_found_at_once  # search(...).pages[0].path is the page
 test_an_edit_in_obsidian_is_never_overwritten  # edit between plan and apply: PageChangedError
-test_a_source_cant_be_changed                  # plan has a problem, or raises EngineError
-test_a_path_outside_is_refused                 # "../x.md", "/etc/x", "wiki/../../x", ".obsidian/x"
-test_a_page_from_obsidian_is_found             # written straight to disk, then searched
-test_eight_changes_at_once_all_arrive          # 8 threads, 8 pages, 8 receipts
-test_undo_brings_back_the_old_text             # only if can_undo
+test_a_source_cant_be_changed  # plan has a problem, or raises EngineError
+test_a_path_outside_is_refused  # "../x.md", "/etc/x", "wiki/../../x", ".obsidian/x"
+test_a_page_from_obsidian_is_found  # written straight to disk, then searched
+test_eight_changes_at_once_all_arrive  # 8 threads, 8 pages, 8 receipts
+test_undo_brings_back_the_old_text  # only if can_undo
 ```
 
 - [ ] Run them for claude-obsidian in `test_contract.py`. Any failure is a fault in the interface or
@@ -265,14 +265,14 @@ def draft(change: PlainChange, wiki: Vault) -> Draft       # Draft: steps, files
 test_an_edit_must_match_exactly_once
 test_replacing_a_page_needs_its_hash
 test_moving_a_page_corrects_links_in_other_pages
-test_moving_inbox_to_raw_adds_a_source_byte_for_byte      # with a PNG
+test_moving_inbox_to_raw_adds_a_source_byte_for_byte  # with a PNG
 test_a_source_cant_be_edited_moved_or_deleted
 test_index_and_log_cant_be_deleted_or_moved
-test_a_change_of_the_rules_contains_nothing_else          # and shows the whole text in warnings
+test_a_change_of_the_rules_contains_nothing_else  # and shows the whole text in warnings
 test_only_kind_rules_may_touch_the_rules
-test_a_new_page_needs_a_summary                           # a problem
+test_a_new_page_needs_a_summary  # a problem
 test_a_link_to_a_missing_page_is_a_warning
-test_a_name_that_differs_only_in_capitals_is_a_problem    # some disks can't hold both
+test_a_name_that_differs_only_in_capitals_is_a_problem  # some disks can't hold both
 test_a_page_above_100_kb_is_a_problem
 ```
 

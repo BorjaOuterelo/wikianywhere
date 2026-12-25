@@ -99,6 +99,17 @@ TIMEOUT_SECONDS = 240
 
 
 @dataclass(frozen=True)
+class Answer:
+    """What Claude said, and what it took."""
+
+    text: str
+    calls: list[str]
+    wikis: set[str]
+    tokens: int
+    seconds: float
+
+
+@dataclass(frozen=True)
 class Run:
     """What happened in one scenario."""
 
@@ -111,7 +122,7 @@ class Run:
     @property
     def changed(self) -> set[str]:
         """Return every file that is new, different or gone."""
-        after = _hashes(self.vault)
+        after = hashes(self.vault)
         return {path for path in self.before | after if self.before.get(path) != after.get(path)}
 
     def text(self, path: str) -> str:
@@ -247,9 +258,14 @@ def _run(scenario: dict[str, Any], directory: Path) -> Run:
     else:
         shutil.copytree(UPSTREAM / "examples/sample-vault", vault)
         _seed(scenario, vault)
-    before = _hashes(vault)
-    answer, calls, wikis = _ask(scenario["prompt"], vault, tuple(WIKIS) if several else ())
-    return Run(vault, before, answer, calls, wikis)
+    before = hashes(vault)
+    answer = ask(
+        scenario["prompt"],
+        vault,
+        WIKIANYWHERE_WIKIS=",".join(WIKIS) if several else "",
+        WIKIANYWHERE_ENGINE="claude-obsidian",
+    )
+    return Run(vault, before, answer.text, answer.calls, answer.wikis)
 
 
 def _seed_several(root: Path) -> None:
@@ -284,11 +300,12 @@ def _seed(scenario: dict[str, Any], vault: Path) -> None:
         shutil.copytree(fresh / "wiki/meta/ledgers", ledgers, dirs_exist_ok=True)
 
 
-def _ask(prompt: str, vault: Path, wikis: tuple[str, ...]) -> tuple[str, list[str], set[str]]:
+def ask(prompt: str, vault: Path, **settings: str) -> Answer:
+    """Let a new Claude, with no other tools, work on the wiki in `vault`."""
     server = {
         "command": sys.executable,
         "args": ["-m", "wikianywhere", "stdio"],
-        "env": {"WIKIANYWHERE_VAULT": str(vault), "WIKIANYWHERE_WIKIS": ",".join(wikis)},
+        "env": {"WIKIANYWHERE_VAULT": str(vault), **settings},
     }
     # A leading slash would run a local command instead of reaching the model.
     question = f"The user typed: {prompt}\nThe wiki tools are connected. Changes are pre-approved."
@@ -310,10 +327,13 @@ def _ask(prompt: str, vault: Path, wikis: tuple[str, ...]) -> tuple[str, list[st
     uses = [b for b in blocks if b["type"] == "tool_use"]
     calls = [use["name"].removeprefix("mcp__wiki__") for use in uses]
     used = {use["input"]["wiki"] for use in uses if use["input"].get("wiki")}
-    return events[-1]["result"], calls, used
+    result = events[-1]
+    tokens = sum(count for name, count in result["usage"].items() if name.endswith("_tokens"))
+    return Answer(result["result"], calls, used, tokens, result["duration_ms"] / 1000)
 
 
-def _hashes(vault: Path) -> dict[str, str]:
+def hashes(vault: Path) -> dict[str, str]:
+    """Return the hash of every file in a wiki."""
     return {
         path.relative_to(vault).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(vault.rglob("*"))

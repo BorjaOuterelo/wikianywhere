@@ -41,7 +41,7 @@ Claude reads your sources and keeps a linked, sourced wiki for you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/connect-dark.svg">
-  <img src="docs/images/connect-light.svg" width="100%" alt="Your Claude apps connect through a secure tunnel, with HTTPS and your sign-in, to wikianywhere on your NAS or server. It runs a wiki engine, plain or claude-obsidian, on your folder of Markdown files, which syncs with Obsidian on your computer.">
+  <img src="docs/images/connect-light.svg" width="100%" alt="Your Claude apps connect through a secure tunnel, Tailscale or Cloudflare, with HTTPS and your sign-in, to wikianywhere on your NAS or server, such as a Synology NAS. It runs a wiki engine, plain or claude-obsidian, on your folder of Markdown files, which syncs with Obsidian on your computer.">
 </picture>
 
 **A source becomes knowledge you can use.** Share something once, and it's linked to what you
@@ -244,4 +244,5 @@ AgriciDaniel, included unmodified under the MIT license. `plain` uses none of it
 engine is useful to you, give its project a star too. wikianywhere is also under the [MIT license](LICENSE). It
 is an independent project, not affiliated with or endorsed by Andrej Karpathy, claude-obsidian,
 Obsidian or Anthropic. Claude, Obsidian and Model Context Protocol are trademarks of
-their owners. See [NOTICE](NOTICE) and [where the logos come from](docs/images/logos/README.md).
+their owners. The “Synology” logo are trademarks of Synology, Inc., registered in the Republic of
+China (Taiwan) and other regions. See [NOTICE](NOTICE) and [where the logos come from](docs/images/logos/README.md).

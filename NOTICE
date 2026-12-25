@@ -8,8 +8,12 @@ The engine in src/wikianywhere/engines/plain and the skills in src/wikianywhere/
 they are our own work, and follow ideas published by Andrej Karpathy and by Anthropic.
 
 wikianywhere is an independent project. It is not affiliated with or endorsed by
-Anthropic, Obsidian, LF Projects or the claude-obsidian project.
+Anthropic, Obsidian, LF Projects, Tailscale, Cloudflare, Synology or the claude-obsidian project.
 Claude, Claude Code and Anthropic are trademarks of Anthropic, PBC. Obsidian is a trademark
 of its owner. The names are used only to say what this project works with.
+Tailscale is a registered trademark of Tailscale Inc.
+Cloudflare is a registered trademark of Cloudflare, Inc.
+The "Synology" logo are trademarks of Synology, Inc., registered in the Republic of China (Taiwan)
+and other regions.
 Model Context Protocol is a registered trademark of LF Projects, LLC.
 The logos in docs/images/logos belong to their owners and are not under our license.

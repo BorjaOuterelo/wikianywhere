@@ -10,7 +10,13 @@ from pathlib import Path
 from string import Template
 
 HERE = Path(__file__).parent
-LOGOS = {"markdown": (208, 128), "obsidian": (512, 512), "ours": (200, 200)}  # their own sizes
+LOGOS = {  # their own sizes
+    "markdown": (208, 128),
+    "obsidian": (512, 512),
+    "ours": (200, 200),
+    "synology": (340, 88.6),
+    "tailscale": (169, 169),
+}
 WIDTH = 1200
 FONT = "system-ui, -apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
 
@@ -147,11 +153,12 @@ def connect() -> tuple[int, str]:
         parts.append(text(135, y + 24, app, 16))
     parts += [
         arrow("M248 178H312"),
-        box(320, 98, 190, 160, "blue"),
-        text(415, 136, "Secure tunnel", 20, weight="700"),
-        text(415, 170, "Tailscale or", 16, "soft"),
-        text(415, 192, "Cloudflare", 16, "soft"),
-        text(415, 232, "HTTPS + your sign-in", 16, "blue"),
+        box(320, 68, 190, 220, "blue"),
+        text(415, 104, "Secure tunnel", 20, weight="700"),
+        logo("tailscale", 375, 114, 80),  # Tailscale asks for 48 pixels or more
+        text(415, 216, "Tailscale,", 16, "soft"),
+        text(415, 238, "or Cloudflare", 16, "soft"),
+        text(415, 268, "HTTPS + your sign-in", 16, "blue"),
         arrow("M518 178H566"),
         box(576, 24, 598, 296, "mauve", "base"),
         text(875, 62, "Your NAS or server, always on", 20, weight="700"),
@@ -170,6 +177,9 @@ def connect() -> tuple[int, str]:
         text(1073, 140, "Your wiki", 18, weight="700"),
         logo("markdown", 1033, 166, 49),
         text(1073, 246, "Markdown files", 15, "soft"),
+        text(716, 297, "Works on", 16, "soft", anchor="end"),
+        logo("synology", 736, 275, 32),
+        text(878, 297, "and others", 16, "soft", anchor="start"),
         arrow("M1073 266V372", "green", both=True),
         box(872, 380, 302, 72),
         logo("obsidian", 886, 395, 42),
@@ -252,6 +262,8 @@ def draw(name: str, theme: str) -> str:
         markdown=(HERE / f"logos/markdown-{theme}.svg").read_text("utf-8").strip(),
         obsidian=(HERE / "logos/obsidian.svg").read_text("utf-8").strip(),
         ours=mark(theme),
+        synology=(HERE / f"logos/synology-{theme}.svg").read_text("utf-8").strip(),
+        tailscale=(HERE / f"logos/tailscale-{theme}.svg").read_text("utf-8").strip(),
     )
     colors = dict(zip(NAMES, THEMES[theme].split(), strict=True))
     style = "".join(
@@ -281,14 +293,17 @@ def draw(name: str, theme: str) -> str:
 
 
 def mark(theme: str) -> str:
-    """Return our logo: a W and an A drawn as one line."""
+    """Return our logo: linked notes that spell W and A."""
     colors = dict(zip(NAMES, THEMES[theme].split(), strict=True))
+    notes = [(20, 52), (52, 148), (84, 82), (116, 148), (148, 52), (180, 148)]
+    dots = "".join(f'<circle cx="{x}" cy="{y}" r="15"/>' for x, y in notes)
     return (
         '<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="20" y1="52" x2="180" '
         f'y2="148"><stop stop-color="#{colors["mauve"]}"/>'
         f'<stop offset="1" stop-color="#{colors["blue"]}"/></linearGradient>'
         '<path d="M20 52L52 148L84 82L116 148L148 52L180 148M131 118H165" fill="none" '
-        'stroke="url(#fade)" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>'
+        'stroke="url(#fade)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>'
+        f'<g fill="url(#fade)">{dots}</g>'
     )
 
 

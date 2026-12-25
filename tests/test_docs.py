@@ -83,7 +83,9 @@ def test_every_picture_has_a_description_and_both_themes() -> None:
     readme = (ROOT / "README.md").read_text()
     pictures = re.findall(r"<picture>.*?</picture>", readme, re.DOTALL)
 
-    assert len(pictures) == len(list((ROOT / "docs/images").rglob("*-dark.svg"))) > 0
+    drawn = {path.name for path in (ROOT / "docs/images").glob("*-dark.svg")}
+    shown = {Path(name).name for name in re.findall(r'srcset="([^"]+)"', readme)}
+    assert drawn <= shown
     for picture in pictures:
         assert re.search(
             r'dark\)" srcset="docs/images/([\w/]+)-dark\.svg".*src="docs/images/\1-light',

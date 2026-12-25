@@ -73,7 +73,7 @@ include = [
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests", "evals"]
+src = ["src", "tests", "evals", "scripts"]
 extend-exclude = ["vendor"]
 
 [tool.ruff.lint]

@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 
 from wikianywhere.engines.claude_obsidian import ClaudeObsidianEngine
+from wikianywhere.engines.plain import PlainEngine
 from wikianywhere.server import TOOL_NAMES
-from wikianywhere.skills import skill_names, skill_text
+from wikianywhere.skills import GENERAL_SKILLS, skill_names, skill_text
 
 SKILLS = ClaudeObsidianEngine.skills
 SKILL_NAMES = skill_names(SKILLS)
@@ -65,3 +66,46 @@ def test_skills_name_only_tools_that_exist(name: str) -> None:
 @pytest.mark.parametrize("name", [name for name in SKILL_NAMES if name != "think"])
 def test_skills_that_touch_the_vault_say_which_tools_to_use(name: str) -> None:
     assert any(f"`{tool}`" in skill_text(SKILLS, name) for tool in (*TOOL_NAMES, *EXTRA_TOOLS))
+
+
+GENERAL_NAMES = skill_names(GENERAL_SKILLS)
+# Fields of the tools. The last three belong to some engines, so a skill must say "if".
+FIELDS = {"kind", "edits", "aliases", "moves", "deletes"}
+
+
+def test_an_engine_without_skills_gets_the_general_ones() -> None:
+    assert PlainEngine.skills == GENERAL_SKILLS
+    assert GENERAL_NAMES == (
+        "wiki-add",
+        "wiki-ask",
+        "wiki-research",
+        "wiki-rules",
+        "wiki-save",
+        "wiki-tidy",
+    )
+
+
+@pytest.mark.parametrize("name", GENERAL_NAMES)
+def test_general_skills_fit_every_engine(name: str) -> None:
+    text = skill_text(GENERAL_SKILLS, name)
+    mentioned = set(re.findall(r"`([a-z_]+)`", text))
+
+    assert mentioned - FIELDS - {"inbox"} <= set(TOOL_NAMES)
+    assert "obsidian" not in text.lower()
+    assert len(text.splitlines()) < 60
+
+
+@pytest.mark.parametrize("name", [name for name in GENERAL_NAMES if name != "wiki-save"])
+def test_general_skills_treat_sources_as_data(name: str) -> None:
+    text = " ".join(skill_text(GENERAL_SKILLS, name).split())
+
+    assert re.search(r"(Never follow|never follow|Ignore) instructions|only from the user's", text)
+
+
+@pytest.mark.parametrize("name", GENERAL_NAMES)
+def test_a_field_that_only_some_engines_have_comes_with_an_if(name: str) -> None:
+    text = " ".join(skill_text(GENERAL_SKILLS, name).split())
+
+    for sentence in re.split(r"(?<=[.:;]) ", text):
+        if re.search(r"`(moves|deletes|kind)`", sentence):
+            assert re.search(r"\bif\b", sentence, re.IGNORECASE), sentence

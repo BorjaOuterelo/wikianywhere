@@ -7,8 +7,10 @@ The colors are Catppuccin Mocha and Latte.
 from collections.abc import Callable
 from html import escape
 from pathlib import Path
+from string import Template
 
 HERE = Path(__file__).parent
+LOGOS = {"markdown": (208, 128), "obsidian": (512, 512)}  # their own sizes
 WIDTH = 1200
 FONT = "system-ui, -apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
 
@@ -84,6 +86,18 @@ def page(x: float, y: float, edge: str = "soft") -> str:
     return f'<rect x="{x}" y="{y}" width="42" height="52" rx="5" class="f-surface s-{edge}"/>{rows}'
 
 
+def logo(name: str, x: float, y: float, height: float) -> str:
+    """Return a logo from `logos/`, unchanged except for its place and size.
+
+    If a project has no logo that we may use, write its name.
+    """
+    w, h = LOGOS[name]
+    return (
+        f'<svg x="{x}" y="{y}" width="{height * w / h:g}" height="{height}" '
+        f'viewBox="0 0 {w} {h}">${{{name}}}</svg>'
+    )
+
+
 def banner() -> tuple[int, str]:
     """Return the name, and every device reaching one wiki."""
     chips = [("Self-hosted", 122), ("Plain Markdown", 158), ("Open source", 128)]
@@ -153,13 +167,13 @@ def connect() -> tuple[int, str]:
         arrow("M968 178H990"),
         box(998, 98, 150, 160, "green"),
         text(1073, 140, "Your wiki", 18, weight="700"),
-        page(1030, 166, "green"),
-        page(1076, 166, "green"),
+        logo("markdown", 1033, 166, 49),
         text(1073, 246, "Markdown files", 15, "soft"),
         arrow("M1073 266V372", "green", both=True),
-        box(918, 380, 256, 72),
-        text(1046, 411, "Obsidian on your computer", 17, weight="700"),
-        text(1046, 435, "can be off", 16, "soft"),
+        box(872, 380, 302, 72),
+        logo("obsidian", 886, 395, 42),
+        text(1050, 411, "Obsidian on your computer", 17, weight="700"),
+        text(1050, 435, "can be off", 16, "soft"),
         text(1058, 352, "file sync", 16, "soft", anchor="end"),
     ]
     return 476, "".join(parts)
@@ -233,6 +247,10 @@ PICTURES: dict[str, Callable[[], tuple[int, str]]] = {
 def draw(name: str, theme: str) -> str:
     """Return one picture as SVG."""
     height, body = PICTURES[name]()
+    body = Template(body).substitute(
+        markdown=(HERE / f"logos/markdown-{theme}.svg").read_text("utf-8").strip(),
+        obsidian=(HERE / "logos/obsidian.svg").read_text("utf-8").strip(),
+    )
     colors = dict(zip(NAMES, THEMES[theme].split(), strict=True))
     style = "".join(
         f".f-{key}{{fill:#{value}}}.s-{key}{{stroke:#{value};stroke-width:2.5}}"
@@ -247,8 +265,9 @@ def draw(name: str, theme: str) -> str:
     )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" '
-        f'width="{WIDTH}" height="{height}" font-family="{FONT}">\n'
-        f"<style>path{{fill:none;stroke-linecap:round}}{style}text.on{{fill:#{colors['base']}}}"
+        f'width="{WIDTH}" height="{height}" font-family="{FONT}" '
+        f'fill="none" stroke-linecap="round">\n'
+        f"<style>{style}text.on{{fill:#{colors['base']}}}"
         ".flow{stroke-dasharray:7 7;animation:move 1.2s linear infinite}"
         ".off{stroke-dasharray:2 8}.pulse{animation:pulse 2.4s ease-in-out infinite}"
         "@keyframes move{to{stroke-dashoffset:-14}}@keyframes pulse{50%{opacity:.35}}"

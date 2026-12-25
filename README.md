@@ -61,7 +61,17 @@ already know.
 
 ## Built on open standards
 
-wikianywhere is a server for the [Model Context Protocol](https://modelcontextprotocol.io)
+<p align="center">
+  <a href="https://modelcontextprotocol.io"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/mcp-dark.svg"><img src="docs/images/logos/mcp-light.svg" height="30" alt="Model Context Protocol"></picture></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://daringfireball.net/projects/markdown/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logos/markdown-dark.svg"><img src="docs/images/logos/markdown-light.svg" height="30" alt="Markdown"></picture></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://obsidian.md"><img src="docs/images/logos/obsidian.svg" width="34" height="34" alt="Obsidian"></a>
+</p>
+
+Your notes are Markdown files, and [Obsidian](https://obsidian.md) can open them.
+
+wikianywhere is a server for the [Model Context Protocol®](https://modelcontextprotocol.io)
 (MCP), the open standard that connects AI apps to tools and data. Two parts of it work together:
 
 - **Tools** do the work: search, read, check, preview and apply. Their Python runs on your
@@ -218,6 +228,10 @@ With `plain`, a change can also move or delete pages. No tool deletes a source o
 
 ## Credits and license
 
+<p align="center">
+  <a href="https://github.com/AgriciDaniel/claude-obsidian"><img src="https://raw.githubusercontent.com/AgriciDaniel/claude-obsidian/v3.1.1/assets/readme/hero.svg" width="60%" alt="claude-obsidian, by AgriciDaniel"></a>
+</p>
+
 The idea of a wiki that a model keeps is
 [Andrej Karpathy's](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). `plain`
 also follows what [Anthropic](https://www.anthropic.com/research/components-of-agent-memory)
@@ -229,4 +243,5 @@ The other engine is [claude-obsidian](https://github.com/AgriciDaniel/claude-obs
 AgriciDaniel, included unmodified under the MIT license. `plain` uses none of its code. If that
 engine is useful to you, give its project a star too. wikianywhere is also under the [MIT license](LICENSE). It
 is an independent project, not affiliated with or endorsed by Andrej Karpathy, claude-obsidian,
-Obsidian or Anthropic. Claude and Obsidian are trademarks of their owners. See [NOTICE](NOTICE).
+Obsidian or Anthropic. Claude, Obsidian and Model Context Protocol are trademarks of
+their owners. See [NOTICE](NOTICE) and [where the logos come from](docs/images/logos/README.md).

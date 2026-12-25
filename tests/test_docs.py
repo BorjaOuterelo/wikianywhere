@@ -83,11 +83,12 @@ def test_every_picture_has_a_description_and_both_themes() -> None:
     readme = (ROOT / "README.md").read_text()
     pictures = re.findall(r"<picture>.*?</picture>", readme, re.DOTALL)
 
-    assert len(pictures) == len(list((ROOT / "docs/images").glob("*-dark.svg"))) > 0
+    assert len(pictures) == len(list((ROOT / "docs/images").rglob("*-dark.svg"))) > 0
     for picture in pictures:
         assert re.search(
-            r'dark\)" srcset="docs/images/(\w+)-dark\.svg".*src="docs/images/\1-light',
+            r'dark\)" srcset="docs/images/([\w/]+)-dark\.svg".*src="docs/images/\1-light',
             picture,
             re.DOTALL,
         )
-        assert re.search(r'alt="[^"]{40,}"', picture)
+        shortest = 1 if "/logos/" in picture else 40  # a logo is described by its name
+        assert re.search(rf'alt="[^"]{{{shortest},}}"', picture)

@@ -26,6 +26,28 @@ jobs:
       - id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
 
+  # People read this first. The list of commits follows it.
+  notes:
+    needs: prepare
+    if: needs.prepare.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          gh release view "$TAG" --json body --jq .body > changes.md
+          { cat "docs/releases/$VERSION.md"; echo; cat changes.md; } > notes.md
+          gh release edit "$TAG" --notes-file notes.md
+
   package:
     needs: prepare
     if: needs.prepare.outputs.created == 'true'

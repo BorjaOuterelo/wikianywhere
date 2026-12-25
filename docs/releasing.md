@@ -10,8 +10,12 @@ Nobody edits a version by hand:
    `fix` raises the patch version and `feat` the minor version.
 2. [release-please](https://github.com/googleapis/release-please) keeps a release pull request
    open with the next version and changelog.
-3. Try the image `edge` on a real NAS, as described below.
-4. Merging the release pull request tags the release. The same workflow publishes the Python package and the container image, each with a
+3. Write `docs/releases/VERSION.md` in a normal pull request: two or three plain sentences about
+   what is new, and what people must do to update. The release pull request can't be merged
+   without it. If the next version changes, rename the file.
+4. Try the image `edge` on a real NAS, as described below.
+5. Merging the release pull request tags the release and puts your summary above the list of
+   changes. The same workflow publishes the Python package and the container image, each with a
    signed record of where it was built.
 
 GitHub doesn't run checks on a pull request that a workflow opened with its default token.

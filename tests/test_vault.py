@@ -1,5 +1,6 @@
 import hashlib
 import os
+import sys
 import unicodedata
 from pathlib import Path
 
@@ -156,6 +157,7 @@ def test_accents_match_in_both_unicode_forms(tmp_path: Path) -> None:
         Vault(tmp_path).read("wiki/Fotografía/Lente.md")
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="macOS refuses names that aren't UTF-8")
 def test_a_name_that_isnt_utf8_isnt_listed(tmp_path: Path) -> None:
     (tmp_path / "wiki").mkdir()
     (tmp_path / "wiki" / os.fsdecode(b"a\xf1o.md")).write_text("old zip")

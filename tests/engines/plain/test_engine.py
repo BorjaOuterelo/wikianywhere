@@ -1,6 +1,7 @@
 """The whole engine: what a change leaves behind, and how it is taken back."""
 
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -269,6 +270,7 @@ def test_an_interrupted_change_is_finished_at_the_start(
     assert "Text." in read(engine, "wiki/A.md")
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="macOS refuses names that aren't UTF-8")
 def test_what_is_skipped_is_a_finding(engine: PlainEngine) -> None:
     (engine.wiki / "raw" / os.fsdecode(b"a\xf1o.pdf")).write_bytes(b"old zip")
 

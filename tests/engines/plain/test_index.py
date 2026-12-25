@@ -2,6 +2,7 @@
 
 import os
 import sqlite3
+import sys
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -236,6 +237,7 @@ def test_pages_are_described_without_reading_them_again(wiki: Path, index: Searc
     assert index.files() == {"wiki/Tea.md": page.size}
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="macOS refuses names that aren't UTF-8")
 def test_a_name_that_isnt_utf8_is_skipped_and_reported(wiki: Path, index: SearchIndex) -> None:
     put(wiki, "wiki/Tea.md", "Green tea.")
     (wiki / "raw" / os.fsdecode(b"a\xf1o.pdf")).write_bytes(b"old zip")

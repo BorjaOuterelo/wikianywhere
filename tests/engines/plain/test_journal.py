@@ -347,8 +347,9 @@ def test_the_past_can_be_read(wiki: Path, tmp_path: Path) -> None:
     assert [change.change_id for change in past] == ["two", "one"]
     assert past[0].when == "2026-12-25T01:00:00+00:00"
     assert past[0].title == "A title"
-    assert journal.steps(None) == ("two", [Step("wiki/A.md", b"new a", b"newer")])
-    assert journal.steps("one") == ("one", STEPS)
+    latest, steps = journal.steps(None)
+    assert (latest.change_id, steps) == ("two", [Step("wiki/A.md", b"new a", b"newer")])
+    assert journal.steps("one")[1] == STEPS
     assert [change.change_id for change in journal.past(1)] == ["two"]
 
 

@@ -109,7 +109,7 @@ class Journal:
                 found.append(PastChange(head["id"], head["when"], head["title"]))
         return found
 
-    def steps(self, change_id: str | None) -> tuple[str, list[Step]]:
+    def steps(self, change_id: str | None) -> tuple[PastChange, list[Step]]:
         """Return the steps of one change, or of the latest."""
         names = self._names()
         if not names:
@@ -118,7 +118,9 @@ class Journal:
             change_id = names[0]
         elif change_id not in names:
             raise EngineError(f"there is no change {change_id!r} in the history of 90 days")
-        return change_id, self._load(change_id).steps
+        with self._explained():
+            record = self._load(change_id)
+        return PastChange(record.change_id, record.when, record.title), record.steps
 
     def settle_soon(self) -> None:
         """Do `settle` in the background, once for a series of changes."""

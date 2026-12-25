@@ -27,6 +27,7 @@ class Page:
     aliases: tuple[str, ...] = ()
     links: tuple[str, ...] = ()
     size: int = 0
+    lines: int = 0
     sections: tuple[tuple[str, str], ...] = ()
 
 
@@ -42,10 +43,16 @@ def parse(path: str, text: str) -> Page:
         title=title,
         summary=_first(properties.get("summary")),
         aliases=tuple(alias for alias in aliases if alias),
-        links=tuple(dict.fromkeys(target for _, _, target, _ in _links(text))),
+        links=tuple(dict.fromkeys(links_in(text))),
         size=len(text.encode()),
+        lines=text.count("\n"),
         sections=sections,
     )
+
+
+def links_in(text: str) -> list[str]:
+    """Return what each link in `text` leads to."""
+    return [target for _, _, target, _ in _links(text)]
 
 
 def name_of(path: str) -> str:

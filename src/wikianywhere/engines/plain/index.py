@@ -35,7 +35,7 @@ _RUN = re.compile(f"[{_UNSPACED}]+|[^\\W{_UNSPACED}]+")
 
 _SCHEMA = """
 CREATE TABLE file (
-    id INTEGER PRIMARY KEY, path TEXT UNIQUE, stamp INTEGER, size INTEGER,
+    id INTEGER PRIMARY KEY, path TEXT UNIQUE, stamp INTEGER, size INTEGER, lines INTEGER,
     is_page INTEGER, readable INTEGER, title TEXT, summary TEXT, aliases TEXT, links TEXT
 );
 CREATE TABLE part (id INTEGER PRIMARY KEY, file INTEGER, heading TEXT, text TEXT);
@@ -89,14 +89,20 @@ class SearchIndex:
         """Describe every page, without its text."""
         with self._current() as database:
             rows = database.execute(
-                "SELECT path, title, summary, aliases, links, size FROM file"
+                "SELECT path, title, summary, aliases, links, size, lines FROM file"
                 " WHERE path LIKE 'wiki/%.md' ORDER BY path"
             )
             return {
                 path: Page(
-                    path, title, summary, tuple(json.loads(names)), tuple(json.loads(links)), size
+                    path,
+                    title,
+                    summary,
+                    tuple(json.loads(aliases)),
+                    tuple(json.loads(links)),
+                    size,
+                    lines,
                 )
-                for path, title, summary, names, links, size in rows
+                for path, title, summary, aliases, links, size, lines in rows
             }
 
     def files(self) -> dict[str, int]:
@@ -239,10 +245,10 @@ class SearchIndex:
             page = Page(path, name_of(path), sections=(("", text or ""),))
         answers = path not in {INDEX, LOG, RULES} and (is_page or path.startswith(RAW))
         names, links = json.dumps(page.aliases), json.dumps(page.links)
-        about = (path, stamp, size, is_page, text is not None, page.title, page.summary)
+        about = (path, stamp, size, page.lines, is_page, text is not None, page.title, page.summary)
         number = database.execute(
-            "INSERT INTO file (path, stamp, size, is_page, readable, title, summary, aliases,"
-            " links) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO file (path, stamp, size, lines, is_page, readable, title, summary,"
+            " aliases, links) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (*about, names, links),
         ).lastrowid
         if not answers:

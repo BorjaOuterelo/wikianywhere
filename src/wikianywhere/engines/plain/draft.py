@@ -79,7 +79,7 @@ class Draft:
         origin = {new: old for old, new in self.moved.items()}
         gone = set(self.moved)
         return [
-            _summary(path, self.before[origin.get(path, path)], after, origin.get(path))
+            describe(path, self.before[origin.get(path, path)], after, origin.get(path))
             for path, after in self.after.items()
             if path not in gone
         ]
@@ -92,6 +92,14 @@ def draft(
     if not (change.files or change.moves or change.deletes):
         raise EngineError("this change does nothing: give files, moves or deletes")
     return _Drafting(change, vault, pages, files).run()
+
+
+def ask_about_rules(text: str) -> str:
+    """Return the warning that belongs to new rules."""
+    return (
+        "Every later chat follows these rules. Show the user the whole text below, and "
+        f"apply it only after a clear yes to it:\n\n{text}"
+    )
 
 
 class _Drafting:
@@ -200,10 +208,7 @@ class _Drafting:
         text = self._text(RULES, self._draft.after[RULES])
         if len(text.splitlines()) > MAX_RULES_LINES:
             self._draft.problems.append(f"{RULES} may have {MAX_RULES_LINES} lines")
-        self._draft.warnings.append(
-            "Every later chat follows these rules. Show the user the whole text below, and "
-            f"apply it only after a clear yes to it:\n\n{text}"
-        )
+        self._draft.warnings.append(ask_about_rules(text))
 
     def _check(self) -> None:
         draft = self._draft
@@ -314,9 +319,10 @@ def _lines(data: bytes | None) -> list[str]:
     return [] if data is None or b"\0" in data else data.decode("utf-8", "replace").splitlines()
 
 
-def _summary(
-    path: str, before: bytes | None, after: bytes | None, source: str | None
+def describe(
+    path: str, before: bytes | None, after: bytes | None, source: str | None = None
 ) -> FileSummary:
+    """Say what happens to one file."""
     changes = difflib.unified_diff(_lines(before), _lines(after), n=0, lineterm="")
     lines = list(changes)[2:] if before != after else []
     added = sum(line.startswith("+") for line in lines)

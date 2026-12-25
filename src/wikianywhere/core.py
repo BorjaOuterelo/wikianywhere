@@ -6,6 +6,7 @@ import secrets
 import subprocess
 import sys
 import tempfile
+import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 EXIT_VAULT_CHANGED = 75
+LOCK_TIMEOUT = "LOCK_TIMEOUT"
 DEFAULT_TIMEOUT_SECONDS = 120.0
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
@@ -33,7 +35,11 @@ class CoreError(Exception):
 
 
 class VaultChangedError(CoreError):
-    """The vault changed since it was read, or another writer holds the lock."""
+    """The vault changed since it was read."""
+
+
+class VaultBusyError(CoreError):
+    """Another program is writing. The same request can work a moment later."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +73,9 @@ class Core:
         self.vault = vault
         self.home = home or find_core_home()
         self.timeout = timeout
+        # The core's own lock gives up after seconds, and one save can take longer on a
+        # NAS. Everything here that writes holds this one first, so that it waits its turn.
+        self.writing = threading.RLock()
 
     def init(self) -> bool:
         """Create the vault. Return False if it already exists."""
@@ -115,7 +124,8 @@ class Core:
         if plan.approval_sha256 is None:
             raise CoreError("NOTHING_TO_APPLY", "this plan changes nothing")
         approval = ("--approved-plan-sha256", plan.approval_sha256, "--apply")
-        result = self._cli(*plan.command, *approval)
+        with self.writing:
+            result = self._cli(*plan.command, *approval)
         transaction: dict[str, Any] = result.get("transaction", result)
         return transaction
 
@@ -128,7 +138,8 @@ class Core:
     ) -> dict[str, Any]:
         """Apply the exact bundle that `inspect` approved."""
         approval = ("--approved-plan-sha256", approval_sha256)
-        return self._with_bundle(bundle, "apply", *approval, workflow=workflow)
+        with self.writing:
+            return self._with_bundle(bundle, "apply", *approval, workflow=workflow)
 
     def script(self, name: str, *arguments: str) -> str:
         """Run one of the core's helper scripts against the vault."""
@@ -197,5 +208,7 @@ class Core:
         if not separator or not code.replace("_", "").isalnum() or not code.isupper():
             code, message = "CORE_FAILED", last
         message = message.replace(str(self.vault), "<vault>")
+        if code == LOCK_TIMEOUT:
+            return VaultBusyError(code, message)
         kind = VaultChangedError if exit_code == EXIT_VAULT_CHANGED else CoreError
         return kind(code, message)

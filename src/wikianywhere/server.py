@@ -18,7 +18,7 @@ from pydantic import Field
 from wikianywhere import __version__
 from wikianywhere.auth.provider import WRITE
 from wikianywhere.changes import ChangeError, ChangeRequest, Changes, Mode, Preview, Receipt
-from wikianywhere.core import Core, CoreError, VaultChangedError
+from wikianywhere.core import Core, CoreError, VaultBusyError, VaultChangedError
 from wikianywhere.search import Passage, Search
 from wikianywhere.skills import SkillName, skill_text, skills_directory
 from wikianywhere.vault import Listing, Note, Vault, VaultPathError
@@ -88,12 +88,13 @@ def build_server(
     core: Core,
     vault: Vault,
     *,
+    search: Search | None = None,
     auth: AuthSettings | None = None,
     auth_provider: OAuthAuthorizationServerProvider[Any, Any, Any] | None = None,
 ) -> MCPServer:
     """Create the MCP server for one vault."""
     changes = Changes(core, vault)
-    search = Search(core)
+    search = search or Search(core)
     server = MCPServer(
         name="wikianywhere",
         title="Personal wiki",
@@ -234,7 +235,9 @@ def build_server(
         """
         _require_write()
         with _explained():
-            return changes.apply(approval_sha256)
+            receipt = changes.apply(approval_sha256)
+        search.refresh_soon()
+        return receipt
 
     return server
 
@@ -267,6 +270,11 @@ def _explained() -> Iterator[None]:
     """Turn expected failures into messages the model can act on."""
     try:
         yield
+    except VaultBusyError as error:
+        raise ToolError(
+            "the wiki is busy with another change, and nothing was written: "
+            "wait a few seconds, then make exactly the same call again"
+        ) from error
     except VaultChangedError as error:
         raise ToolError(
             f"{error}. Nothing was written: read the files again, then call preview_change"

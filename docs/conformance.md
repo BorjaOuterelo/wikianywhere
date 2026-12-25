@@ -31,7 +31,10 @@ parts that have no tool. `make test-core` runs them all against the core we ship
 ## Differences on purpose
 
 - After a page changes, upstream's search skips the old passage until someone rebuilds the
-  index. wikianywhere rebuilds it, because nobody is there to do it by hand.
+  index. wikianywhere rebuilds it, because nobody is there to do it by hand: soon after a
+  change, or at the latest when someone searches. While other changes are being written for
+  more than ten seconds, a search uses the index as it is.
+- Changes that arrive together wait their turn. Upstream refuses one after ten seconds.
 - Applying the same preview twice returns the first receipt, even if a file has changed
   since. Upstream refuses then. A phone can lose a reply, and nothing is written twice.
 - The server writes the log entry, the ledgers and the preconditions, and picks the ID and

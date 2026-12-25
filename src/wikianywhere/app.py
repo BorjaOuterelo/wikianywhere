@@ -19,6 +19,7 @@ from wikianywhere.auth.provider import READ, SCOPES, OwnerProvider
 from wikianywhere.auth.store import AuthStore
 from wikianywhere.config import Settings
 from wikianywhere.core import Core
+from wikianywhere.search import REFRESH_DELAY_SECONDS, Search
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
 
@@ -39,9 +40,12 @@ def build_app(settings: Settings) -> Starlette:
         static_token_hash=settings.token_hash,
         extra_redirects=settings.allowed_redirects,
     )
+    core = Core(settings.vault)
+    search = Search(core, refresh_delay=REFRESH_DELAY_SECONDS)
     server = build_server(
-        Core(settings.vault),
+        core,
         Vault(settings.vault, folders=settings.folders),
+        search=search,
         auth_provider=provider,
         auth=AuthSettings(
             issuer_url=AnyHttpUrl(settings.public_url),
@@ -76,6 +80,7 @@ def build_app(settings: Settings) -> Starlette:
 
     @asynccontextmanager
     async def lifespan(running: Starlette) -> AsyncIterator[Any]:
+        search.refresh_soon()
         with closing(store):
             async with serve(running) as state:
                 yield state

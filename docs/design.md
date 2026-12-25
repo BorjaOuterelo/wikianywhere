@@ -107,6 +107,13 @@ an exception to the core's rules.
 If a file changed in between, the core exits 75 and nothing is written. Previews
 are kept in memory, expire after 30 minutes and are limited in number.
 
+### Waiting for each other
+
+The core locks the vault while it writes, and gives up after ten seconds. On a NAS with hard
+disks one change can take longer, so the server makes changes and index updates wait in line
+before they reach the core. If another program holds the lock, the tool asks Claude to make the
+same call again: a preview stays valid.
+
 ## Skills
 
 The server ships 13 of claude-obsidian's 15 skills over the

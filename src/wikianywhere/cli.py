@@ -16,6 +16,7 @@ from wikianywhere.auth.passwords import hash_password
 from wikianywhere.auth.store import AuthStore, hash_token
 from wikianywhere.config import ConfigError, Settings
 from wikianywhere.core import Core, CoreError
+from wikianywhere.search import REFRESH_DELAY_SECONDS, Search
 from wikianywhere.server import build_server
 from wikianywhere.vault import Vault
 
@@ -79,7 +80,9 @@ def _serve() -> int:
 def _stdio() -> int:
     settings = Settings.from_environment()
     core = _ready_core(settings)
-    build_server(core, Vault(settings.vault, folders=settings.folders)).run("stdio")
+    vault = Vault(settings.vault, folders=settings.folders)
+    search = Search(core, refresh_delay=REFRESH_DELAY_SECONDS)
+    build_server(core, vault, search=search).run("stdio")
     return 0
 
 

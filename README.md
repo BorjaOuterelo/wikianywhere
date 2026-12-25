@@ -41,7 +41,7 @@ Claude reads your sources and keeps a linked, sourced wiki for you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/connect-dark.svg">
-  <img src="docs/images/connect-light.svg" width="100%" alt="Your Claude apps connect through a secure tunnel, Tailscale or Cloudflare, with HTTPS and your sign-in, to wikianywhere on your NAS or server, such as a Synology NAS. It runs a wiki engine, plain or claude-obsidian, on your folder of Markdown files, which syncs with Obsidian on your computer.">
+  <img src="docs/images/connect-light.svg" width="100%" alt="Your Claude apps connect over HTTPS, with your sign-in, through the secure connection that you choose: Tailscale, Cloudflare or your own proxy. They reach wikianywhere on your NAS or server. It runs the wiki engine that you choose, plain, claude-obsidian or your own, on your folder of Markdown files, which syncs with Obsidian on your computer.">
 </picture>
 
 **A source becomes knowledge you can use.** Share something once, and it's linked to what you

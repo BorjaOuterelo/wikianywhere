@@ -15,7 +15,6 @@ LOGOS = {  # their own sizes
     "obsidian": (512, 512),
     "ours": (200, 200),
     "synology": (340, 88.6),
-    "tailscale": (169, 169),
 }
 WIDTH = 1200
 FONT = "system-ui, -apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
@@ -143,51 +142,64 @@ def banner() -> tuple[int, str]:
     return 400, "".join(parts)
 
 
+def choices(x: float, y: float, width: float, names: list[str]) -> str:
+    """Return options that all look alike, because none is better. The last is one's own."""
+    parts = [text(x + width / 2, y, "choose one", 15, "soft")]
+    for i, name in enumerate(names):
+        top = y + 12 + 38 * i
+        own = ' stroke-dasharray="5 5"' if i == len(names) - 1 else ""
+        parts += [
+            f'<rect x="{x}" y="{top}" width="{width}" height="32" rx="9" '
+            f'class="f-surface s-line"{own}/>',
+            text(x + width / 2, top + 21, name, 15),
+        ]
+    return "".join(parts)
+
+
 def connect() -> tuple[int, str]:
     """Return how a Claude app reaches the vault."""
     apps = ["claude.ai", "Phone app", "Desktop app", "Claude Code"]
-    parts = [box(30, 50, 210, 256), text(135, 88, "Your apps", 20, weight="700")]
+    parts = [box(30, 56, 210, 256), text(135, 94, "Your apps", 20, weight="700")]
     for i, app in enumerate(apps):
-        y = 108 + 46 * i
+        y = 114 + 46 * i
         parts.append(f'<rect x="50" y="{y}" width="170" height="36" rx="9" class="f-surface"/>')
         parts.append(text(135, y + 24, app, 16))
     parts += [
-        arrow("M248 178H312"),
-        box(320, 68, 190, 220, "blue"),
-        text(415, 104, "Secure tunnel", 20, weight="700"),
-        logo("tailscale", 375, 114, 80),  # Tailscale asks for 48 pixels or more
-        text(415, 216, "Tailscale,", 16, "soft"),
-        text(415, 238, "or Cloudflare", 16, "soft"),
-        text(415, 268, "HTTPS + your sign-in", 16, "blue"),
-        arrow("M518 178H566"),
-        box(576, 24, 598, 296, "mauve", "base"),
+        arrow("M248 184H302"),
+        box(310, 44, 206, 280, "blue"),
+        '<path d="M405 74v-7a8 8 0 0 1 16 0v7" class="s-blue"/>',
+        '<rect x="400" y="74" width="26" height="20" rx="4" class="f-blue"/>',
+        text(413, 122, "Secure connection", 19, weight="700"),
+        choices(326, 146, 174, ["Tailscale", "Cloudflare", "Your own proxy"]),
+        text(413, 302, "HTTPS + your sign-in", 16, "blue"),
+        arrow("M524 184H566"),
+        box(576, 24, 598, 322, "mauve", "base"),
         text(875, 62, "Your NAS or server, always on", 20, weight="700"),
-        box(606, 98, 160, 160, "mauve"),
-        text(686, 140, "wikianywhere", 18, weight="700"),
-        text(686, 174, "MCP tools + skills,", 16, "soft"),
-        text(686, 196, "search, sign-in", 16, "soft"),
-        logo("ours", 660, 202, 52),
-        arrow("M772 178H794"),
-        box(802, 98, 160, 160, "peach"),
-        text(882, 140, "Wiki engine", 18, weight="700"),
-        text(882, 174, "plain, or", 16, "soft"),
-        text(882, 196, "claude-obsidian", 16, "soft"),
-        arrow("M968 178H990"),
-        box(998, 98, 150, 160, "green"),
-        text(1073, 140, "Your wiki", 18, weight="700"),
-        logo("markdown", 1033, 166, 49),
-        text(1073, 246, "Markdown files", 15, "soft"),
-        text(716, 297, "Works on", 16, "soft", anchor="end"),
-        logo("synology", 736, 275, 32),
-        text(878, 297, "and others", 16, "soft", anchor="start"),
-        arrow("M1073 266V372", "green", both=True),
-        box(872, 380, 302, 72),
-        logo("obsidian", 886, 395, 42),
-        text(1050, 411, "Obsidian on your computer", 17, weight="700"),
-        text(1050, 435, "can be off", 16, "soft"),
-        text(1058, 352, "file sync", 16, "soft", anchor="end"),
+        box(600, 84, 162, 200, "mauve"),
+        text(681, 118, "wikianywhere", 18, weight="700"),
+        text(681, 150, "MCP tools + skills,", 16, "soft"),
+        text(681, 172, "search, sign-in", 16, "soft"),
+        logo("ours", 641, 190, 80),
+        arrow("M768 184H786"),
+        box(794, 84, 174, 200, "peach"),
+        text(881, 118, "Wiki engine", 18, weight="700"),
+        choices(808, 142, 146, ["plain", "claude-obsidian", "Your own"]),
+        arrow("M974 184H992"),
+        box(1000, 84, 150, 200, "green"),
+        text(1075, 118, "Your wiki", 18, weight="700"),
+        logo("markdown", 1035, 158, 49),
+        text(1075, 250, "Markdown files", 15, "soft"),
+        text(706, 323, "Works on", 16, "soft", anchor="end"),
+        logo("synology", 726, 301, 32),
+        text(868, 323, "and other Docker servers", 16, "soft", anchor="start"),
+        arrow("M1075 292V396", "green", both=True),
+        box(872, 404, 302, 72),
+        logo("obsidian", 886, 419, 42),
+        text(1050, 435, "Obsidian on your computer", 17, weight="700"),
+        text(1050, 459, "can be off", 16, "soft"),
+        text(1060, 376, "file sync", 16, "soft", anchor="end"),
     ]
-    return 476, "".join(parts)
+    return 500, "".join(parts)
 
 
 def ingest() -> tuple[int, str]:
@@ -263,7 +275,6 @@ def draw(name: str, theme: str) -> str:
         obsidian=(HERE / "logos/obsidian.svg").read_text("utf-8").strip(),
         ours=mark(theme),
         synology=(HERE / f"logos/synology-{theme}.svg").read_text("utf-8").strip(),
-        tailscale=(HERE / f"logos/tailscale-{theme}.svg").read_text("utf-8").strip(),
     )
     colors = dict(zip(NAMES, THEMES[theme].split(), strict=True))
     style = "".join(

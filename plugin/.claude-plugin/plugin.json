@@ -2,7 +2,7 @@
   "name": "wikianywhere",
   "displayName": "wikianywhere",
   "version": "0.1.0",
-  "description": "Deploy, connect and repair your self-hosted Obsidian LLM wiki",
+  "description": "Check, repair and plan your self-hosted LLM wiki server",
   "author": {
     "name": "Borja Outerelo"
   },

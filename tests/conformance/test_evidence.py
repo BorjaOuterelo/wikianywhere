@@ -35,6 +35,7 @@ async def preview(
 ) -> Any:
     change = {
         "operation": "autoresearch",
+        "title": "Tea",
         "files": [{"path": PAGE, "content": "# Tea\n\n## Origin\n"}],
         "sources": sources,
         "claims": [record],

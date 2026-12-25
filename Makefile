@@ -1,4 +1,4 @@
-.PHONY: setup check format lint types test test-core eval build
+.PHONY: setup check format lint types test test-core eval eval-engines build
 
 setup: ## Install the development environment
 	git submodule update --init --depth 1
@@ -26,6 +26,9 @@ test-core: ## Run claude-obsidian's own test suite with our Python
 
 eval: ## Run upstream's scenarios with a real Claude (uses your plan)
 	uv run python evals/run.py
+
+eval-engines: ## Give a real Claude the same work with each engine (uses your plan)
+	uv run python evals/engines.py --times 3
 
 build: ## Build the wheel and source archive
 	uv build

@@ -86,7 +86,7 @@ def test_doctor_names_what_is_wrong(capsys: pytest.CaptureFixture[str]) -> None:
 
     output = capsys.readouterr().out
     assert "FAIL credentials" in output
-    assert "FAIL vault" in output
+    assert "FAIL wiki" in output
 
 
 def test_serve_explains_a_missing_vault(
@@ -152,3 +152,89 @@ def test_disconnect_all_cancels_every_connection(
 def test_disconnect_all_works_before_the_first_start(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["disconnect-all"]) == 0
     assert "0" in capsys.readouterr().out
+
+
+def test_init_creates_every_wiki(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("WIKIANYWHERE_WIKIS", "bikes,finances")
+    (tmp_path / "vault").mkdir()
+
+    assert main(["init"]) == 0
+
+    for name in ("bikes", "finances"):
+        assert (tmp_path / "vault" / name / "wiki/index.md").is_file()
+    assert not (tmp_path / "vault/wiki").exists()
+
+
+def test_init_creates_the_folder_that_holds_the_wikis(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("WIKIANYWHERE_WIKIS", "bikes")
+
+    assert main(["init"]) == 0
+    assert (tmp_path / "vault/bikes/wiki/index.md").is_file()
+
+
+@pytest.mark.parametrize("command", ["init", "serve"])
+def test_a_wiki_cannot_hold_other_wikis(
+    command: str,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("WIKIANYWHERE_TOKEN_HASH", "a" * 64)
+    main(["init"])
+    monkeypatch.setenv("WIKIANYWHERE_WIKIS", "bikes")
+
+    assert main([command]) == 1
+    assert "move" in capsys.readouterr().err
+    assert not (tmp_path / "vault/bikes").exists()
+
+
+def test_two_names_cannot_lead_to_one_wiki(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("WIKIANYWHERE_TOKEN_HASH", "a" * 64)
+    monkeypatch.setenv("WIKIANYWHERE_WIKIS", "bikes")
+    main(["init"])
+    (tmp_path / "vault/finances").symlink_to(tmp_path / "vault/bikes")
+    monkeypatch.setenv("WIKIANYWHERE_WIKIS", "bikes,finances")
+
+    assert main(["serve"]) == 1
+    assert "symbolic link" in capsys.readouterr().err
+
+
+def test_serve_names_the_wiki_that_is_missing(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WIKIANYWHERE_TOKEN_HASH", "a" * 64)
+    monkeypatch.setenv("WIKIANYWHERE_WIKIS", "bikes")
+    main(["init"])
+    monkeypatch.setenv("WIKIANYWHERE_WIKIS", "bikes,finances")
+
+    assert main(["serve"]) == 1
+    assert "finances" in capsys.readouterr().err
+
+
+def test_doctor_checks_every_wiki(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WIKIANYWHERE_TOKEN_HASH", "a" * 64)
+    monkeypatch.setenv("WIKIANYWHERE_WIKIS", "bikes")
+    main(["init"])
+    monkeypatch.setenv("WIKIANYWHERE_WIKIS", "bikes,finances")
+
+    assert main(["doctor"]) == 1
+
+    output = capsys.readouterr().out
+    assert "ok   bikes: wiki" in output
+    assert "FAIL finances: wiki" in output
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may write everywhere")
+def test_init_explains_a_folder_that_it_cant_write(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    (tmp_path / "vault").mkdir(mode=0o500)
+
+    assert main(["init"]) == 1
+    assert "can't write in" in capsys.readouterr().err

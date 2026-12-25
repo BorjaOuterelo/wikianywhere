@@ -9,12 +9,13 @@ from typing import Self
 from urllib.parse import urlsplit
 
 from wikianywhere.auth.passwords import PasswordHashError, parse_hash
-from wikianywhere.vault import DEFAULT_FOLDERS
 
 PREFIX = "WIKIANYWHERE_"
 _SECRETS = ("PASSWORD_HASH", "TOKEN_HASH")
 _KNOWN = {
     "VAULT",
+    "WIKIS",
+    "ENGINE",
     "STATE_DIR",
     "HOST",
     "PORT",
@@ -37,11 +38,13 @@ class Settings:
     """Validated server settings."""
 
     vault: Path
+    wikis: tuple[str, ...]
+    engine: str | None  # None: the one that fits the wikis
     state_dir: Path
     host: str
     port: int
     public_url: str
-    folders: tuple[str, ...]
+    folders: tuple[str, ...] | None  # None: whatever the engine shares
     allowed_redirects: tuple[str, ...]
     password_hash: str | None = field(repr=False)
     token_hash: str | None = field(repr=False)
@@ -60,6 +63,8 @@ class Settings:
         host, port = values.get("HOST", "127.0.0.1"), _port(values.get("PORT", "8765"))
         return cls(
             vault=Path(values.get("VAULT", "vault")).expanduser().absolute(),
+            wikis=_wikis(values.get("WIKIS")),
+            engine=values.get("ENGINE"),
             state_dir=Path(values.get("STATE_DIR", "state")).expanduser().absolute(),
             host=host,
             port=port,
@@ -69,6 +74,13 @@ class Settings:
             password_hash=_password_hash(_secret(values, "PASSWORD_HASH")),
             token_hash=_token_hash(_secret(values, "TOKEN_HASH")),
         )
+
+    @property
+    def vaults(self) -> dict[str, Path]:
+        """Every vault to serve, by name. Several wikis are folders inside `vault`."""
+        if not self.wikis:
+            return {"vault": self.vault}
+        return {name: self.vault / name for name in self.wikis}
 
     @property
     def mcp_url(self) -> str:
@@ -107,9 +119,9 @@ def _public_url(value: str) -> str:
     return value.rstrip("/")
 
 
-def _folders(value: str | None) -> tuple[str, ...]:
+def _folders(value: str | None) -> tuple[str, ...] | None:
     if value is None:
-        return DEFAULT_FOLDERS
+        return None
     folders = tuple(_split(value))
     valid = all("/" not in name and (name == ".raw" or name[0] != ".") for name in folders)
     if not valid or "wiki" not in folders:
@@ -118,6 +130,20 @@ def _folders(value: str | None) -> tuple[str, ...]:
             "and hide other dot folders"
         )
     return folders
+
+
+def _wikis(value: str | None) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    names = tuple(_split(value))
+    # Some disks don't tell capitals apart, so two such names could be one folder.
+    different = len({name.casefold() for name in names}) == len(names)
+    if not names or not different or not all(re.fullmatch(r"\w[\w-]*", name) for name in names):
+        raise ConfigError(
+            "WIKIANYWHERE_WIKIS must list different folder names, separated by commas. "
+            "Use letters, digits, - and _"
+        )
+    return names
 
 
 def _secret(values: Mapping[str, str], name: str) -> str | None:

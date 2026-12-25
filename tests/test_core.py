@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from wikianywhere.core import Core, CoreError, VaultChangedError
+from wikianywhere.engines.claude_obsidian.core import Core, CoreError, VaultChangedError
 
 
 def save_bundle(operation_id: str = "save-1") -> dict[str, object]:

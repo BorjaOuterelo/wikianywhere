@@ -8,9 +8,9 @@ from typing import Any
 import pytest
 from mcp import Client
 
-from wikianywhere.core import Core
+from tests.conftest import wiki_of
+from wikianywhere.engines.claude_obsidian.core import Core
 from wikianywhere.server import build_server
-from wikianywhere.vault import Vault
 
 pytestmark = pytest.mark.anyio
 
@@ -19,7 +19,7 @@ NODE = {"id": "a", "type": "text", "text": "Hi", "x": 0, "y": 0, "width": 100, "
 
 @pytest.fixture
 async def client(core: Core, vault: Path) -> AsyncIterator[Client]:
-    async with Client(build_server(core, Vault(vault))) as connected:
+    async with Client(build_server(wiki_of(vault))) as connected:
         yield connected
 
 
@@ -36,10 +36,11 @@ async def failure(client: Client, tool: str, **arguments: Any) -> str:
 
 
 async def write(client: Client, operation: str, path: str, content: str, **extra: Any) -> Any:
-    change = {"operation": operation, "files": [{"path": path, "content": content}], **extra}
+    change = {"operation": operation, "title": "Test", "files": [], **extra}
+    change["files"] = [{"path": path, "content": content}]
     preview = await call(client, "preview_change", change=change)
     assert preview["ready"], preview
-    return await call(client, "apply_change", approval_sha256=preview["approval_sha256"])
+    return await call(client, "apply_change", change_id=preview["change_id"])
 
 
 @pytest.mark.parametrize(
@@ -56,7 +57,7 @@ async def test_each_operation_writes_its_kind_of_file(
 ) -> None:
     receipt = await write(client, operation, path, content)
 
-    assert receipt["changed_paths"] == [path]
+    assert receipt["paths"] == [path]
     assert (vault / path).read_text() == content
 
 
@@ -64,6 +65,7 @@ async def test_a_broken_canvas_is_refused(client: Client) -> None:
     board = json.dumps({"nodes": [NODE, NODE], "edges": []})
     change = {
         "operation": "canvas",
+        "title": "Board",
         "files": [{"path": "wiki/canvases/main.canvas", "content": board}],
     }
 
@@ -71,7 +73,11 @@ async def test_a_broken_canvas_is_refused(client: Client) -> None:
 
 
 async def test_an_operation_stays_in_its_folder(client: Client) -> None:
-    change = {"operation": "canvas", "files": [{"path": "wiki/Tea.md", "content": "# Tea\n"}]}
+    change = {
+        "operation": "canvas",
+        "title": "Board",
+        "files": [{"path": "wiki/Tea.md", "content": "# Tea\n"}],
+    }
 
     assert "wiki/canvases/" in await failure(client, "preview_change", change=change)
 
@@ -85,30 +91,33 @@ async def test_a_fold_adds_a_page_an_index_link_and_a_log_entry(
     change = {
         "operation": "fold",
         "files": [{"path": path, "content": "# Fold\n"}, index],
-        "log": {"title": "Fold", "body": "One."},
+        "title": "Fold",
+        "note": "One.",
     }
 
     preview = await call(client, "preview_change", change=change)
-    receipt = await call(client, "apply_change", approval_sha256=preview["approval_sha256"])
+    receipt = await call(client, "apply_change", change_id=preview["change_id"])
 
-    assert receipt["changed_paths"] == [path, "wiki/index.md", "wiki/log.md"]
+    assert receipt["paths"] == [path, "wiki/index.md", "wiki/log.md"]
     assert "] fold | Fold" in (vault / "wiki/log.md").read_text()
 
 
 async def test_the_mode_changes_after_a_preview(client: Client, vault: Path) -> None:
     preview = await call(client, "preview_mode", mode="para")
     assert [file["path"] for file in preview["files"]] == [".vault-meta/mode.json"]
-    assert (await call(client, "wiki_overview"))["mode"] == "generic"
+    overview = await call(client, "open_wiki")
+    assert "Filing mode: generic." in overview["rules"]
 
-    await call(client, "apply_change", approval_sha256=preview["approval_sha256"])
+    await call(client, "apply_change", change_id=preview["change_id"])
 
-    assert (await call(client, "wiki_overview"))["mode"] == "para"
+    overview = await call(client, "open_wiki")
+    assert "Filing mode: para." in overview["rules"]
 
 
 async def test_suggested_paths_follow_the_mode(client: Client) -> None:
     before = await call(client, "suggest_path", kind="concept", title="My Idea")
     preview = await call(client, "preview_mode", mode="lyt")
-    await call(client, "apply_change", approval_sha256=preview["approval_sha256"])
+    await call(client, "apply_change", change_id=preview["change_id"])
     after = await call(client, "suggest_path", kind="concept", title="My Idea")
 
     assert before == {"result": "wiki/concepts/My Idea.md"}
@@ -128,7 +137,7 @@ async def test_capture_keeps_the_exact_bytes(client: Client, vault: Path) -> Non
     preview = await call(client, "preview_capture", paths=["inbox/paper.pdf"])
     [file] = preview["files"]
     assert file["source"] == "inbox/paper.pdf"
-    await call(client, "apply_change", approval_sha256=preview["approval_sha256"])
+    await call(client, "apply_change", change_id=preview["change_id"])
 
     assert (vault / file["path"]).read_bytes() == data
     assert (vault / "inbox/paper.pdf").exists()
@@ -137,7 +146,7 @@ async def test_capture_keeps_the_exact_bytes(client: Client, vault: Path) -> Non
 async def test_capturing_the_same_file_twice_changes_nothing(client: Client, vault: Path) -> None:
     (vault / "inbox/a.md").write_text("Same.")
     first = await call(client, "preview_capture", paths=["inbox/a.md"])
-    await call(client, "apply_change", approval_sha256=first["approval_sha256"])
+    await call(client, "apply_change", change_id=first["change_id"])
 
     second = await call(client, "preview_capture", paths=["inbox/a.md"])
 
@@ -157,7 +166,7 @@ async def test_a_captured_file_that_changed_is_refused(client: Client, vault: Pa
     preview = await call(client, "preview_capture", paths=["inbox/a.md"])
     (vault / "inbox/a.md").write_text("After.")
 
-    await failure(client, "apply_change", approval_sha256=preview["approval_sha256"])
+    await failure(client, "apply_change", change_id=preview["change_id"])
 
     assert not (vault / ".raw/captured").exists()
 
@@ -170,16 +179,18 @@ async def test_setting_the_same_mode_again_keeps_the_mode(client: Client) -> Non
     for _ in range(2):
         preview = await call(client, "preview_mode", mode="para")
         if preview["ready"]:
-            await call(client, "apply_change", approval_sha256=preview["approval_sha256"])
+            await call(client, "apply_change", change_id=preview["change_id"])
 
-    assert (await call(client, "wiki_overview"))["mode"] == "para"
+    overview = await call(client, "open_wiki")
+    assert "Filing mode: para." in overview["rules"]
 
 
 async def test_a_path_can_be_suggested_for_a_mode_before_switching(client: Client) -> None:
     result = await call(client, "suggest_path", kind="concept", title="Tea", mode="lyt")
 
     assert result == {"result": "wiki/notes/Tea.md"}
-    assert (await call(client, "wiki_overview"))["mode"] == "generic"
+    overview = await call(client, "open_wiki")
+    assert "Filing mode: generic." in overview["rules"]
 
 
 async def test_lint_can_leave_out_a_folder(client: Client, vault: Path) -> None:
@@ -205,12 +216,12 @@ async def test_lint_can_check_the_values_of_properties(client: Client, vault: Pa
 
 async def test_repeating_an_apply_gives_the_same_receipt(client: Client, vault: Path) -> None:
     """A reply can get lost on the way to a phone, and the app then asks again."""
-    change = {"operation": "markdown", "files": [{"path": "wiki/Tea.md", "content": "# Tea\n"}]}
-    approval = (await call(client, "preview_change", change=change))["approval_sha256"]
-    first = await call(client, "apply_change", approval_sha256=approval)
+    change = {"title": "Tea", "files": [{"path": "wiki/Tea.md", "content": "# Tea\n"}]}
+    approval = (await call(client, "preview_change", change=change))["change_id"]
+    first = await call(client, "apply_change", change_id=approval)
     (vault / "wiki/Tea.md").write_text("# Edited since\n")
 
-    second = await call(client, "apply_change", approval_sha256=approval)
+    second = await call(client, "apply_change", change_id=approval)
 
     assert second == first
     assert (vault / "wiki/Tea.md").read_text() == "# Edited since\n"

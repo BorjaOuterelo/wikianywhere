@@ -23,7 +23,7 @@ async def test_search_matches_upstream_on_its_labeled_queries(
         for item in queries:
             result = await client.call_tool("search_wiki", {"query": item["query"], "limit": 10})
             assert result.structured_content, result.content
-            pages = [passage["path"] for passage in result.structured_content["result"]]
+            pages = [passage["path"] for passage in result.structured_content["pages"]]
             ours[item["id"]] = list(dict.fromkeys(pages))
 
     # Upstream's evaluator reads the index that our server built.
@@ -46,7 +46,7 @@ async def test_search_sees_a_page_that_changed_after_indexing(
 
     assert result.structured_content
     passages = [
-        p for p in result.structured_content["result"] if p["path"].endswith("/Old mirror.md")
+        p for p in result.structured_content["pages"] if p["path"].endswith("/Old mirror.md")
     ]
     current = (vault / "wiki/concepts/Old mirror.md").read_text()
     assert passages

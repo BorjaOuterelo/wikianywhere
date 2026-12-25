@@ -25,9 +25,9 @@ import anyio
 from mcp import Client
 
 from tests.conformance.conftest import package
-from wikianywhere.core import Core
+from tests.conftest import wiki_of
+from wikianywhere.engines.claude_obsidian.core import Core
 from wikianywhere.server import build_server
-from wikianywhere.vault import Vault
 
 LOG = "wiki/log.md"
 # The API has no "generic" operation. "markdown" has the same scope: anything in wiki/.
@@ -51,18 +51,25 @@ class RefusedError(Exception):
 class Api:
     """wikianywhere's tools, called from upstream's synchronous tests."""
 
-    def __init__(self) -> None:
-        """Start with no servers and no calls."""
+    def __init__(self, neighbor: Path | None = None) -> None:
+        """Start with no servers and no calls. Each server also holds `neighbor`, if given."""
         self.calls = 0
+        self._neighbor = neighbor
         self._servers: dict[Path, Any] = {}
         self._reviewed: dict[str, tuple[str, str]] = {}
+        self._operations: dict[str, str] = {}
         self._applied: dict[tuple[Path, str], tuple[str, Any]] = {}
 
     def call(self, vault: Path, tool: str, **arguments: Any) -> Any:
         """Call one tool of the server for `vault`."""
         self.calls += 1
         if vault not in self._servers:
-            self._servers[vault] = build_server(Core(vault), Vault(vault))
+            wikis = [wiki_of(vault, name="tested")]
+            if self._neighbor:
+                wikis.append(wiki_of(self._neighbor, name="neighbor"))
+            self._servers[vault] = build_server(*wikis)
+        if self._neighbor:
+            arguments["wiki"] = "tested"
 
         async def run() -> Any:
             async with Client(self._servers[vault]) as client:
@@ -90,7 +97,7 @@ class Api:
             if workflow and len(preview["problems"]) != len(theirs["workflow_findings"]):
                 raise DisagreementError(f"{preview['problems']} != {theirs['workflow_findings']}")
             _same(sorted(file["path"] for file in preview["files"]), _targets(bundle))
-            approval = preview["approval_sha256"] or theirs["approval_sha256"]
+            approval = preview["change_id"] or theirs["approval_sha256"]
             self._reviewed[approval] = (_fingerprint(bundle), theirs["approval_sha256"])
             return {**theirs, "approval_sha256": approval}
 
@@ -112,8 +119,8 @@ class Api:
                 )
             again = self._applied.get((vault, _fingerprint(bundle)))
             if again is not None and approved_plan_sha256 in (None, again[0]):
-                receipt = self.call(vault, "apply_change", approval_sha256=again[0])
-                _same(receipt["changed_paths"], again[1]["changed_paths"])
+                receipt = self.call(vault, "apply_change", change_id=again[0])
+                _same(receipt["paths"], again[1]["changed_paths"])
                 return again[1]
             with _copy(vault) as twin:
                 plan, error = _attempt(lambda: inspect(twin, bundle))
@@ -127,7 +134,7 @@ class Api:
                 before = _files(vault)
                 try:
                     ours = approved_plan_sha256 or self._approve(vault, bundle)
-                    receipt = self.call(vault, "apply_change", approval_sha256=ours)
+                    receipt = self.call(vault, "apply_change", change_id=ours)
                 except RefusedError as refusal:
                     _same(_files(vault), before)
                     if error is None and reviewed is not None:
@@ -141,8 +148,8 @@ class Api:
                 if error is not None:
                     raise DisagreementError(f"only claude-obsidian refused: {error}")
                 _same(_files(vault), _files(twin))
-            _same(sorted(receipt["changed_paths"]), sorted(theirs["changed_paths"]))
-            result = {**theirs, "changed_paths": receipt["changed_paths"]}
+            _same(sorted(receipt["paths"]), sorted(theirs["changed_paths"]))
+            result = {**theirs, "changed_paths": receipt["paths"]}
             self._applied[vault, _fingerprint(bundle)] = (ours, result)
             return result
 
@@ -152,7 +159,7 @@ class Api:
         preview = self.call(vault, "preview_change", change=_change(vault, _loaded(bundle)))
         if not preview["ready"]:
             raise RefusedError(str(preview["problems"]))
-        return str(preview["approval_sha256"])
+        return str(preview["change_id"])
 
     def _preview(
         self, vault: Path, bundle: Any, *, accepted: bool, error: BaseException | None
@@ -262,7 +269,7 @@ class Api:
     def _capture(self, vault: Path, paths: list[str]) -> None:
         preview = self.call(vault, "preview_capture", paths=paths)
         if preview["ready"]:
-            self.call(vault, "apply_change", approval_sha256=preview["approval_sha256"])
+            self.call(vault, "apply_change", change_id=preview["change_id"])
         elif any(file["action"] != "unchanged" for file in preview["files"]):
             raise RefusedError(str(preview["problems"]))
 
@@ -312,7 +319,8 @@ class Api:
                 (twin / f"wiki/{page}.md").touch()
             try:
                 if words[0] == "get":
-                    ours = self.call(twin, "wiki_overview")["mode"]
+                    rules = self.call(twin, "open_wiki")["rules"]
+                    ours = rules.removeprefix("Filing mode: ").split(".")[0]
                 else:
                     mode = given.get("mode")
                     ours = self.call(
@@ -332,8 +340,10 @@ class Api:
         try:
             if "--apply" in command:
                 approval = given.get("approved-plan-sha256", "")
-                receipt = self.call(vault, "apply_change", approval_sha256=approval)
-                items = [{"stored_path": path} for path in receipt["changed_paths"]]
+                receipt = self.call(vault, "apply_change", change_id=approval)
+                items = [{"stored_path": path} for path in receipt["paths"]]
+                receipt["operation_id"] = self._operations[approval]
+                receipt["changed_paths"] = receipt["paths"]
                 answer = {**receipt, "transaction": receipt, "items": items}
             else:
                 # The server picks the time and the ID. Pin them to the ones in the scenario.
@@ -347,7 +357,8 @@ class Api:
                         if words[0] == "mode"
                         else self.call(vault, "preview_capture", paths=words[2:])
                     )
-                approval = preview["approval_sha256"]
+                approval = preview["change_id"]
+                self._operations[approval] = pinned["operation-id"]
                 answer = {"status": "dry-run", "approved_plan_sha256": approval}
         except RefusedError as refusal:
             return subprocess.CompletedProcess(command, 2, "", str(refusal))
@@ -379,7 +390,7 @@ def _change(vault: Path, bundle: dict[str, Any]) -> dict[str, Any]:
     if extra:
         raise NotExpressibleError(f"the server manages {', '.join(sorted(extra))}")
     operation = bundle["operation_type"]
-    change: dict[str, Any] = {"operation": operation, "files": []}
+    change: dict[str, Any] = {"operation": operation, "title": "Scenario", "files": []}
     if isinstance(operation, str):
         change["operation"] = OPERATIONS.get(operation, operation)
     if "workflow" in bundle and operation not in WORKFLOWS:
@@ -392,7 +403,7 @@ def _change(vault: Path, bundle: dict[str, Any]) -> dict[str, Any]:
         if set(write) - {"path", "mode", "content"}:
             raise NotExpressibleError("files are sent as text, without modes or local paths")
         if write["path"] == LOG:
-            change["log"] = _log_entry(vault, write["content"])
+            change |= _log_entry(vault, write["content"])
             continue
         if write["path"] not in bundle["expected_hashes"]:
             raise NotExpressibleError("the server always adds the precondition itself")
@@ -413,7 +424,7 @@ def _log_entry(vault: Path, content: str) -> dict[str, str]:
     entry = LOG_ENTRY.fullmatch(chunks[0].strip()) if chunks else None
     if entry is None:
         raise NotExpressibleError("the server writes the log: a chat sends only a title and a text")
-    return {"title": entry["title"], "body": entry["body"]}
+    return {"title": entry["title"], "note": entry["body"]}
 
 
 def _loaded(bundle: Any) -> dict[str, Any]:

@@ -1,7 +1,8 @@
 """Assemble the HTTP application: MCP endpoint, OAuth endpoints and login page."""
 
 import logging
-from collections.abc import AsyncIterator
+import threading
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager, closing
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -18,9 +19,9 @@ from wikianywhere.auth.login import LoginPage
 from wikianywhere.auth.provider import READ, SCOPES, OwnerProvider
 from wikianywhere.auth.store import AuthStore
 from wikianywhere.config import Settings
-from wikianywhere.core import Core
+from wikianywhere.engines import choose, load
 from wikianywhere.server import build_server
-from wikianywhere.vault import Vault
+from wikianywhere.wikis import Wiki
 
 MAX_PUBLIC_BODY = 64 * 1024
 MAX_LOGGED_PATH = 80
@@ -39,9 +40,9 @@ def build_app(settings: Settings) -> Starlette:
         static_token_hash=settings.token_hash,
         extra_redirects=settings.allowed_redirects,
     )
+    wikis = open_wikis(settings)
     server = build_server(
-        Core(settings.vault),
-        Vault(settings.vault, folders=settings.folders),
+        *wikis,
         auth_provider=provider,
         auth=AuthSettings(
             issuer_url=AnyHttpUrl(settings.public_url),
@@ -76,12 +77,40 @@ def build_app(settings: Settings) -> Starlette:
 
     @asynccontextmanager
     async def lifespan(running: Starlette) -> AsyncIterator[Any]:
+        for wiki in wikis:
+            threading.Thread(target=wiki.engine.warm, daemon=True).start()
         with closing(store):
-            async with serve(running) as state:
-                yield state
+            try:
+                async with serve(running) as state:
+                    yield state
+            finally:
+                close_wikis(wikis)
 
     app.router.lifespan_context = lifespan
     return app
+
+
+def close_wikis(wikis: Sequence[Wiki]) -> None:
+    """Let every engine finish. One that fails must not stop the others."""
+    for wiki in wikis:
+        try:
+            wiki.engine.close()
+        except Exception:
+            requests.exception("The engine of %s did not close", wiki.engine.wiki)
+
+
+def open_wikis(settings: Settings) -> list[Wiki]:
+    """Open every wiki in the settings with the chosen engine, each with its own state."""
+    chosen = choose(settings.engine, list(settings.vaults.values()))
+    engine = load(chosen)
+    return [
+        Wiki(
+            engine(path, settings.state_dir / "wikis" / name / chosen),
+            folders=settings.folders,
+            name=name,
+        )
+        for name, path in settings.vaults.items()
+    ]
 
 
 class LogRequests:

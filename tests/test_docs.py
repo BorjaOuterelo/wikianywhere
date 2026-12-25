@@ -15,6 +15,7 @@ PAGES = [
     *ROOT.glob("*.md"),
     *ROOT.glob("docs/**/*.md"),
     *ROOT.glob("plugin/**/*.md"),
+    *ROOT.glob("examples/**/*.md"),
     *ROOT.glob(".github/**/*.md"),
 ]
 
@@ -26,6 +27,12 @@ def test_local_links_lead_somewhere(page: Path) -> None:
     targets += re.findall(r'(?:src|srcset|href)="(?!https?://|#)([^"#]+)', text)
 
     assert [target for target in targets if not (page.parent / target).exists()] == []
+
+
+def test_the_code_in_the_guide_is_the_code_of_the_example() -> None:
+    [code] = re.findall(r"```python\n(.*?)```", (ROOT / "docs/engines.md").read_text(), re.DOTALL)
+
+    assert code == (ROOT / "examples/engine/src/wiki_example/exact.py").read_text()
 
 
 def test_every_setting_is_documented() -> None:
@@ -76,11 +83,14 @@ def test_every_picture_has_a_description_and_both_themes() -> None:
     readme = (ROOT / "README.md").read_text()
     pictures = re.findall(r"<picture>.*?</picture>", readme, re.DOTALL)
 
-    assert len(pictures) == len(list((ROOT / "docs/images").glob("*-dark.svg"))) > 0
+    drawn = {path.name for path in (ROOT / "docs/images").glob("*-dark.svg")}
+    shown = {Path(name).name for name in re.findall(r'srcset="([^"]+)"', readme)}
+    assert drawn <= shown
     for picture in pictures:
         assert re.search(
-            r'dark\)" srcset="docs/images/(\w+)-dark\.svg".*src="docs/images/\1-light',
+            r'dark\)" srcset="docs/images/([\w/]+)-dark\.svg".*src="docs/images/\1-light',
             picture,
             re.DOTALL,
         )
-        assert re.search(r'alt="[^"]{40,}"', picture)
+        shortest = 1 if "/logos/" in picture else 40  # a logo is described by its name
+        assert re.search(rf'alt="[^"]{{{shortest},}}"', picture)

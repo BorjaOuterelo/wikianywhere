@@ -30,6 +30,10 @@ through a network share, sign in to the share as the same user.
 settings, and stops if a file is already in the way. Claude can use only the folders
 in `WIKIANYWHERE_FOLDERS`, so your other notes stay private.
 
+**Several wikis?** To keep subjects such as bikes and finances apart, list them in
+`WIKIANYWHERE_WIKIS`. Each one becomes a folder inside `VAULT_PATH`. See
+[several wikis](configuration.md#several-wikis).
+
 ## 2. Create the password and the wiki
 
 ```sh
@@ -121,7 +125,7 @@ Then run `/mcp` and sign in.
 
 Skills over MCP are new, and some chats don't load them yet. The tools work everywhere,
 and `get_workflow` gives Claude the same instructions. If Claude writes without following
-the method, ask it to "read the wiki-ingest workflow first".
+the method, ask it to "read the wiki-add workflow first".
 
 ## 5. Open the vault in Obsidian
 
@@ -141,17 +145,17 @@ the search index, out of the sync.
 
 To avoid conflicts, let the server do the writing under `wiki/`:
 
-- Read and browse freely, and write your own notes in `inbox/` or other folders.
+- Read and browse freely, and put files for Claude in `raw/`.
 - Small edits in Obsidian are fine. wikianywhere notices them and never overwrites them.
-- In Claude Code, use the wikianywhere connection for writing instead of a local
-  claude-obsidian on the synced copy. Two writers on two copies can create
+- In Claude Code, use the wikianywhere connection for writing instead of
+  changing the synced copy. Two writers on two copies can create
   `sync-conflict` files.
 
 ## Back up
 
 Syncing is not a backup: a deleted file is deleted everywhere. Include the vault in
-your NAS's snapshots or backup job. The `state` volume holds only sign-ins. If you lose
-it, connect Claude again.
+your NAS's snapshots or backup job. The `state` volume holds the sign-ins, the search index and
+the history for undo. If you lose it, connect Claude again; the wiki itself is complete without it.
 
 ## Upgrade
 

@@ -5,7 +5,15 @@ from pathlib import Path
 
 import pytest
 
-from wikianywhere.core import Core
+from wikianywhere.engines.claude_obsidian import ClaudeObsidianEngine
+from wikianywhere.engines.claude_obsidian.core import Core
+from wikianywhere.wikis import Wiki
+
+
+def wiki_of(vault: Path, *, name: str = "wiki", refresh_delay: float | None = None) -> Wiki:
+    """Serve a vault of claude-obsidian."""
+    state = vault.parent / f"{vault.name}-state"
+    return Wiki(ClaudeObsidianEngine(vault, state, refresh_delay=refresh_delay), name=name)
 
 
 @pytest.fixture(scope="session")

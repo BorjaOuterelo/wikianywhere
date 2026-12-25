@@ -33,6 +33,10 @@ def upstream(file: str) -> ModuleType:
     return load(UPSTREAM / f"tests/test_{file}.py")
 
 
+def contents(vault: Path) -> dict[Path, bytes]:
+    return {path: path.read_bytes() for path in vault.rglob("*") if path.is_file()}
+
+
 def names(module: ModuleType) -> Iterator[str]:
     for name, value in vars(module).items():
         if name.startswith("test_") and inspect.isfunction(value):
@@ -77,12 +81,14 @@ def use_tools(file: str, module: Any, api: Api) -> None:
         module.subprocess = api.shell()
 
 
+@pytest.mark.parametrize("several", [False, True], ids=["one wiki", "several wikis"])
 @pytest.mark.parametrize(
     "test", [test for test in ALL if test not in SKIPPED], ids=lambda test: test
 )
-def test_upstream_scenario_through_the_tools(test: str) -> None:
+def test_upstream_scenario_through_the_tools(test: str, several: bool, vault: Path) -> None:
     file, name = test.split(":")
-    module, api = upstream(file), Api()
+    module, api = upstream(file), Api(neighbor=vault if several else None)
+    before = contents(vault)
     use_tools(file, module, api)
     case, _, method = name.rpartition(".")
 
@@ -97,6 +103,7 @@ def test_upstream_scenario_through_the_tools(test: str) -> None:
         getattr(module, name)()
 
     assert api.calls, "this test never used a tool: list it in not_applicable.toml"
+    assert contents(vault) == before, "a change reached the other wiki"
 
 
 def test_the_list_of_exceptions_is_current() -> None:

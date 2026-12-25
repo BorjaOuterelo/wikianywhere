@@ -3,21 +3,23 @@
 import argparse
 import getpass
 import logging
+import os
 import secrets
 import sys
 from collections.abc import Callable, Sequence
 from contextlib import closing
+from functools import partial
 
 import uvicorn
 
 from wikianywhere import __version__
-from wikianywhere.app import build_app
+from wikianywhere.app import build_app, close_wikis, open_wikis
 from wikianywhere.auth.passwords import hash_password
 from wikianywhere.auth.store import AuthStore, hash_token
 from wikianywhere.config import ConfigError, Settings
-from wikianywhere.core import Core, CoreError
+from wikianywhere.engines import choose, installed
+from wikianywhere.engines.base import Engine, EngineError
 from wikianywhere.server import build_server
-from wikianywhere.vault import Vault
 
 MIN_PASSWORD_LENGTH = 12
 
@@ -31,7 +33,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     command: Callable[[], int] = _parser().parse_args(arguments).run
     try:
         return command()
-    except (CommandError, ConfigError, CoreError) as error:
+    except (CommandError, ConfigError, EngineError) as error:
         print(f"wikianywhere: {error}", file=sys.stderr)
         return 1
 
@@ -60,7 +62,7 @@ def _parser() -> argparse.ArgumentParser:
 def _serve() -> int:
     settings = Settings.from_environment()
     settings.require_credentials()
-    _ready_core(settings)
+    _check_ready(settings)
     print(f"wikianywhere {__version__}: add {settings.mcp_url} to Claude as a custom connector")
     # uvicorn's access log would record login links. `app` keeps a safe one instead.
     logging.basicConfig(format="%(asctime)s %(message)s")
@@ -78,33 +80,55 @@ def _serve() -> int:
 
 def _stdio() -> int:
     settings = Settings.from_environment()
-    core = _ready_core(settings)
-    build_server(core, Vault(settings.vault, folders=settings.folders)).run("stdio")
+    _check_ready(settings)
+    wikis = open_wikis(settings)
+    try:
+        build_server(*wikis).run("stdio")
+    finally:
+        close_wikis(wikis)
     return 0
 
 
 def _init() -> int:
     settings = Settings.from_environment()
-    if Core(settings.vault).init():
-        print(f"The wiki is ready in {settings.vault}")
-    else:
-        print(f"{settings.vault} is already a wiki; nothing changed")
+    _check_apart(settings)
+    if settings.wikis:
+        settings.vault.mkdir(exist_ok=True)
+    for wiki in open_wikis(settings):
+        path = wiki.engine.wiki
+        try:
+            created = wiki.engine.create()
+        except PermissionError as error:
+            raise CommandError(
+                f"can't write in {path}. Give this user write access: ID {os.geteuid()}"
+            ) from error
+        if created:
+            print(f"The wiki is ready in {path}")
+        else:
+            print(f"{path} is already a wiki; nothing changed")
     return 0
 
 
 def _doctor() -> int:
     settings = Settings.from_environment()
-    core = Core(settings.vault)
-    checks: tuple[tuple[str, Callable[[], object]], ...] = (
-        ("credentials", settings.require_credentials),
-        ("vault", lambda: _healthy(core)),
-        ("notes", lambda: core.lint()["summary"]),
-    )
+    checks: list[tuple[str, Callable[[], object]]] = [("credentials", settings.require_credentials)]
+    if settings.wikis:
+        checks.append(("wikis", partial(_check_apart, settings)))
+    try:
+        name = choose(settings.engine, list(settings.vaults.values()))
+        wikis = open_wikis(settings)
+        checks.append((f"engine {name}, from {installed()[name]}", lambda: None))
+    except ConfigError as error:
+        wikis = []
+        checks.append(("engine", partial(_fail, str(error))))
+    for wiki in wikis:
+        engine, label = wiki.engine, f"{wiki.name}: " if settings.wikis else ""
+        checks += [(f"{label}wiki", partial(_healthy, engine)), (f"{label}pages", engine.check)]
     failed = False
     for name, check in checks:
         try:
             check()
-        except (CommandError, ConfigError, CoreError) as error:
+        except (CommandError, ConfigError, EngineError) as error:
             failed = True
             print(f"FAIL {name}: {error}")
         else:
@@ -140,14 +164,31 @@ def _disconnect_all() -> int:
     return 0
 
 
-def _ready_core(settings: Settings) -> Core:
-    if not (settings.vault / "wiki").is_dir():
-        raise CommandError(f"{settings.vault} is not a wiki yet: run `wikianywhere init` first")
-    return Core(settings.vault)
+def _check_ready(settings: Settings) -> None:
+    _check_apart(settings)
+    for path in settings.vaults.values():
+        if not (path / "wiki").is_dir():
+            raise CommandError(f"{path} is not a wiki yet: run `wikianywhere init` first")
 
 
-def _healthy(core: Core) -> None:
-    report = core.doctor()
-    if not report["ok"]:
-        failing = [name for name, passed in report["checks"].items() if not passed]
-        raise CommandError(f"these checks failed: {', '.join(failing)}")
+def _check_apart(settings: Settings) -> None:
+    """Refuse wikis that share files, because a change in one would also change another."""
+    if not settings.wikis:
+        return
+    if (settings.vault / "wiki").exists() or (settings.vault / ".claude-obsidian.json").exists():
+        raise CommandError(
+            f"{settings.vault} is itself a wiki, so it can't hold others: "
+            "move its files into a folder of their own, and name that folder in WIKIANYWHERE_WIKIS"
+        )
+    for path in settings.vaults.values():
+        if path.is_symlink():
+            raise CommandError(f"{path} is a symbolic link: use a real folder")
+
+
+def _fail(reason: str) -> None:
+    raise CommandError(reason)
+
+
+def _healthy(engine: Engine) -> None:
+    if notes := engine.open().notes:
+        raise CommandError("; ".join(notes))

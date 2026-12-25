@@ -1,31 +1,16 @@
 """The workflows that teach Claude how to use the tools."""
 
 from pathlib import Path
-from typing import Literal, get_args
 
-SkillName = Literal[
-    "wiki",
-    "wiki-ingest",
-    "wiki-query",
-    "save",
-    "wiki-lint",
-    "wiki-mode",
-    "wiki-fold",
-    "autoresearch",
-    "think",
-    "canvas",
-    "obsidian-bases",
-    "obsidian-markdown",
-    "defuddle",
-]
-SKILL_NAMES: tuple[SkillName, ...] = get_args(SkillName)
+GENERAL_SKILLS = Path(__file__).resolve().parent
+"""Skills that work with every engine, because they use only the general tools."""
 
 
-def skills_directory() -> Path:
-    """Return the folder that holds one directory per skill."""
-    return Path(__file__).resolve().parent
+def skill_names(folder: Path) -> tuple[str, ...]:
+    """Return the skills in `folder`, which holds one directory for each."""
+    return tuple(sorted(file.parent.name for file in folder.glob("*/SKILL.md")))
 
 
-def skill_text(name: SkillName) -> str:
+def skill_text(folder: Path, name: str) -> str:
     """Return a skill's instructions."""
-    return (skills_directory() / name / "SKILL.md").read_text("utf-8")
+    return (folder / name / "SKILL.md").read_text("utf-8")

@@ -7,8 +7,15 @@ The colors are Catppuccin Mocha and Latte.
 from collections.abc import Callable
 from html import escape
 from pathlib import Path
+from string import Template
 
 HERE = Path(__file__).parent
+LOGOS = {  # their own sizes
+    "markdown": (208, 128),
+    "obsidian": (512, 512),
+    "ours": (200, 200),
+    "synology": (340, 88.6),
+}
 WIDTH = 1200
 FONT = "system-ui, -apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
 
@@ -84,6 +91,18 @@ def page(x: float, y: float, edge: str = "soft") -> str:
     return f'<rect x="{x}" y="{y}" width="42" height="52" rx="5" class="f-surface s-{edge}"/>{rows}'
 
 
+def logo(name: str, x: float, y: float, height: float) -> str:
+    """Return a logo from `logos/`, unchanged except for its place and size.
+
+    If a project has no logo that we may use, write its name.
+    """
+    w, h = LOGOS[name]
+    return (
+        f'<svg x="{x}" y="{y}" width="{height * w / h:g}" height="{height}" '
+        f'viewBox="0 0 {w} {h}">${{{name}}}</svg>'
+    )
+
+
 def banner() -> tuple[int, str]:
     """Return the name, and every device reaching one wiki."""
     chips = [("Self-hosted", 122), ("Plain Markdown", 158), ("Open source", 128)]
@@ -123,46 +142,64 @@ def banner() -> tuple[int, str]:
     return 400, "".join(parts)
 
 
+def choices(x: float, y: float, width: float, names: list[str]) -> str:
+    """Return options that all look alike, because none is better. The last is one's own."""
+    parts = [text(x + width / 2, y, "choose one", 15, "soft")]
+    for i, name in enumerate(names):
+        top = y + 12 + 38 * i
+        own = ' stroke-dasharray="5 5"' if i == len(names) - 1 else ""
+        parts += [
+            f'<rect x="{x}" y="{top}" width="{width}" height="32" rx="9" '
+            f'class="f-surface s-line"{own}/>',
+            text(x + width / 2, top + 21, name, 15),
+        ]
+    return "".join(parts)
+
+
 def connect() -> tuple[int, str]:
     """Return how a Claude app reaches the vault."""
     apps = ["claude.ai", "Phone app", "Desktop app", "Claude Code"]
-    parts = [box(30, 50, 210, 256), text(135, 88, "Your apps", 20, weight="700")]
+    parts = [box(30, 56, 210, 256), text(135, 94, "Your apps", 20, weight="700")]
     for i, app in enumerate(apps):
-        y = 108 + 46 * i
+        y = 114 + 46 * i
         parts.append(f'<rect x="50" y="{y}" width="170" height="36" rx="9" class="f-surface"/>')
         parts.append(text(135, y + 24, app, 16))
     parts += [
-        arrow("M248 178H312"),
-        box(320, 98, 190, 160, "blue"),
-        text(415, 136, "Secure tunnel", 20, weight="700"),
-        text(415, 170, "Tailscale or", 16, "soft"),
-        text(415, 192, "Cloudflare", 16, "soft"),
-        text(415, 232, "HTTPS + your sign-in", 16, "blue"),
-        arrow("M518 178H566"),
-        box(576, 24, 598, 296, "mauve", "base"),
+        arrow("M248 184H302"),
+        box(310, 44, 206, 280, "blue"),
+        '<path d="M405 74v-7a8 8 0 0 1 16 0v7" class="s-blue"/>',
+        '<rect x="400" y="74" width="26" height="20" rx="4" class="f-blue"/>',
+        text(413, 122, "Secure connection", 19, weight="700"),
+        choices(326, 146, 174, ["Tailscale", "Cloudflare", "Your own proxy"]),
+        text(413, 302, "HTTPS + your sign-in", 16, "blue"),
+        arrow("M524 184H566"),
+        box(576, 24, 598, 322, "mauve", "base"),
         text(875, 62, "Your NAS or server, always on", 20, weight="700"),
-        box(606, 98, 160, 160, "mauve"),
-        text(686, 140, "wikianywhere", 18, weight="700"),
-        text(686, 174, "MCP tools + skills,", 16, "soft"),
-        text(686, 196, "search, sign-in", 16, "soft"),
-        arrow("M772 178H794"),
-        box(802, 98, 160, 160, "peach"),
-        text(882, 140, "claude-obsidian", 18, weight="700"),
-        text(882, 174, "the wiki engine,", 16, "soft"),
-        text(882, 196, "unmodified", 16, "soft"),
-        arrow("M968 178H990"),
-        box(998, 98, 150, 160, "green"),
-        text(1073, 140, "Your vault", 18, weight="700"),
-        page(1030, 166, "green"),
-        page(1076, 166, "green"),
-        text(1073, 246, "Markdown files", 15, "soft"),
-        arrow("M1073 266V372", "green", both=True),
-        box(918, 380, 256, 72),
-        text(1046, 411, "Obsidian on your computer", 17, weight="700"),
-        text(1046, 435, "can be off", 16, "soft"),
-        text(1058, 352, "file sync", 16, "soft", anchor="end"),
+        box(600, 84, 162, 200, "mauve"),
+        text(681, 118, "wikianywhere", 18, weight="700"),
+        text(681, 150, "MCP tools + skills,", 16, "soft"),
+        text(681, 172, "search, sign-in", 16, "soft"),
+        logo("ours", 641, 190, 80),
+        arrow("M768 184H786"),
+        box(794, 84, 174, 200, "peach"),
+        text(881, 118, "Wiki engine", 18, weight="700"),
+        choices(808, 142, 146, ["plain", "claude-obsidian", "Your own"]),
+        arrow("M974 184H992"),
+        box(1000, 84, 150, 200, "green"),
+        text(1075, 118, "Your wiki", 18, weight="700"),
+        logo("markdown", 1035, 158, 49),
+        text(1075, 250, "Markdown files", 15, "soft"),
+        text(706, 323, "Works on", 16, "soft", anchor="end"),
+        logo("synology", 726, 301, 32),
+        text(868, 323, "and other Docker servers", 16, "soft", anchor="start"),
+        arrow("M1075 292V396", "green", both=True),
+        box(872, 404, 302, 72),
+        logo("obsidian", 886, 419, 42),
+        text(1050, 435, "Obsidian on your computer", 17, weight="700"),
+        text(1050, 459, "can be off", 16, "soft"),
+        text(1060, 376, "file sync", 16, "soft", anchor="end"),
     ]
-    return 476, "".join(parts)
+    return 500, "".join(parts)
 
 
 def ingest() -> tuple[int, str]:
@@ -233,6 +270,12 @@ PICTURES: dict[str, Callable[[], tuple[int, str]]] = {
 def draw(name: str, theme: str) -> str:
     """Return one picture as SVG."""
     height, body = PICTURES[name]()
+    body = Template(body).substitute(
+        markdown=(HERE / f"logos/markdown-{theme}.svg").read_text("utf-8").strip(),
+        obsidian=(HERE / "logos/obsidian.svg").read_text("utf-8").strip(),
+        ours=mark(theme),
+        synology=(HERE / f"logos/synology-{theme}.svg").read_text("utf-8").strip(),
+    )
     colors = dict(zip(NAMES, THEMES[theme].split(), strict=True))
     style = "".join(
         f".f-{key}{{fill:#{value}}}.s-{key}{{stroke:#{value};stroke-width:2.5}}"
@@ -247,8 +290,9 @@ def draw(name: str, theme: str) -> str:
     )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" '
-        f'width="{WIDTH}" height="{height}" font-family="{FONT}">\n'
-        f"<style>path{{fill:none;stroke-linecap:round}}{style}text.on{{fill:#{colors['base']}}}"
+        f'width="{WIDTH}" height="{height}" font-family="{FONT}" '
+        f'fill="none" stroke-linecap="round">\n'
+        f"<style>{style}text.on{{fill:#{colors['base']}}}"
         ".flow{stroke-dasharray:7 7;animation:move 1.2s linear infinite}"
         ".off{stroke-dasharray:2 8}.pulse{animation:pulse 2.4s ease-in-out infinite}"
         "@keyframes move{to{stroke-dashoffset:-14}}@keyframes pulse{50%{opacity:.35}}"
@@ -259,22 +303,28 @@ def draw(name: str, theme: str) -> str:
     )
 
 
-def icon() -> str:
-    """Return the plugin's square icon: a W and an A that share a line, drawn as linked notes."""
-    colors = dict(zip(NAMES, THEMES["dark"].split(), strict=True))
-    notes = [
-        *((20, 56, 11, "blue"), (49, 144, 11, "teal"), (78, 80, 11, "blue")),
-        *((107, 144, 11, "teal"), (143, 56, 15, "mauve"), (180, 144, 11, "peach")),
-        *((121.4, 108.8, 9, "peach"), (165.2, 108.8, 9, "peach")),
-    ]
-    dots = "".join(
-        f'<circle cx="{x}" cy="{y}" r="{r}" fill="#{colors[look]}"/>' for x, y, r, look in notes
+def mark(theme: str) -> str:
+    """Return our logo: linked notes that spell W and A."""
+    colors = dict(zip(NAMES, THEMES[theme].split(), strict=True))
+    notes = [(20, 52), (52, 148), (84, 82), (116, 148), (148, 52), (180, 148)]
+    dots = "".join(f'<circle cx="{x}" cy="{y}" r="15"/>' for x, y in notes)
+    return (
+        '<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="20" y1="52" x2="180" '
+        f'y2="148"><stop stop-color="#{colors["mauve"]}"/>'
+        f'<stop offset="1" stop-color="#{colors["blue"]}"/></linearGradient>'
+        '<path d="M20 52L52 148L84 82L116 148L148 52L180 148M131 118H165" fill="none" '
+        'stroke="url(#fade)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>'
+        f'<g fill="url(#fade)">{dots}</g>'
     )
+
+
+def icon() -> str:
+    """Return the plugin's square icon: our logo on a dark ground."""
+    colors = dict(zip(NAMES, THEMES["dark"].split(), strict=True))
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1024" height="1024">'
         f'<rect width="200" height="200" fill="#{colors["base"]}"/>'
-        '<path d="M20 56L49 144L78 80L107 144L143 56L180 144M121.4 108.8H165.2" fill="none" '
-        f'stroke="#{colors["soft"]}" stroke-width="8" stroke-linejoin="round"/>{dots}</svg>\n'
+        f'<g transform="translate(16 16) scale(.84)">{mark("dark")}</g></svg>\n'
     )
 
 

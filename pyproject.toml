@@ -28,6 +28,10 @@ dependencies = ["mcp[skills]>=2.4.1,<3", "uvicorn>=0.35"]
 [project.scripts]
 wikianywhere = "wikianywhere.cli:main"
 
+[project.entry-points."wikianywhere.engines"]
+plain = "wikianywhere.engines.plain:PlainEngine"
+claude-obsidian = "wikianywhere.engines.claude_obsidian:ClaudeObsidianEngine"
+
 [project.urls]
 Repository = "https://github.com/BorjaOuterelo/wikianywhere"
 Issues = "https://github.com/BorjaOuterelo/wikianywhere/issues"
@@ -48,11 +52,11 @@ dev = [
 packages = ["src/wikianywhere"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"vendor/claude-obsidian/claude_obsidian" = "wikianywhere/_core/claude_obsidian"
-"vendor/claude-obsidian/scripts" = "wikianywhere/_core/scripts"
-"vendor/claude-obsidian/config" = "wikianywhere/_core/config"
-"vendor/claude-obsidian/templates" = "wikianywhere/_core/templates"
-"vendor/claude-obsidian/LICENSE" = "wikianywhere/_core/LICENSE"
+"vendor/claude-obsidian/claude_obsidian" = "wikianywhere/engines/claude_obsidian/_core/claude_obsidian"
+"vendor/claude-obsidian/scripts" = "wikianywhere/engines/claude_obsidian/_core/scripts"
+"vendor/claude-obsidian/config" = "wikianywhere/engines/claude_obsidian/_core/config"
+"vendor/claude-obsidian/templates" = "wikianywhere/engines/claude_obsidian/_core/templates"
+"vendor/claude-obsidian/LICENSE" = "wikianywhere/engines/claude_obsidian/_core/LICENSE"
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -69,7 +73,7 @@ include = [
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests", "evals"]
+src = ["src", "tests", "evals", "scripts"]
 extend-exclude = ["vendor"]
 
 [tool.ruff.lint]
@@ -77,6 +81,8 @@ select = ["A", "B", "C4", "D1", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "R
 
 [tool.ruff.lint.per-file-ignores]
 "docs/images/build.py" = ["PLR0913", "PLR0917"]
+"src/wikianywhere/testing.py" = ["S101", "T201"]
+"examples/**/tests/**" = ["D1", "S101"]
 "tests/**" = ["D1", "PLR2004", "S101", "S105", "S106"]
 
 [tool.mypy]

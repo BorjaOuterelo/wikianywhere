@@ -1,12 +1,12 @@
 {
   "name": "wikianywhere",
-  "description": "Deploy and connect your own wikianywhere server",
+  "description": "Check, repair and plan your own wikianywhere server",
   "owner": { "name": "Borja Outerelo" },
   "plugins": [
     {
       "name": "wikianywhere",
       "source": "./plugin",
-      "description": "Deploy, connect and repair your self-hosted Obsidian LLM wiki"
+      "description": "Check, repair and plan your self-hosted LLM wiki server"
     }
   ]
 }

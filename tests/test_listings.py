@@ -2,11 +2,14 @@
 
 import json
 import re
-import runpy
 import struct
+import tempfile
 import tomllib
 from pathlib import Path
 from typing import Any
+
+from wikianywhere.engines import load
+from wikianywhere.server import TOOL_NAMES
 
 ROOT = Path(__file__).parents[1]
 VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
@@ -77,25 +80,47 @@ def test_the_plugin_explains_itself_with_example_prompts() -> None:
     assert len(re.findall(r"^- \"", examples, re.MULTILINE)) >= 3
 
 
+def _texts() -> dict[str, str]:
+    return {str(path.relative_to(ROOT)): path.read_text() for path in ROOT.glob("plugin/**/*.md")}
+
+
 def test_the_plugin_leaves_the_server_address_to_each_user() -> None:
     """The directory takes only fixed addresses, and every wikianywhere has its own."""
     plugin = _read("plugin/.claude-plugin/plugin.json")
-    readme = (ROOT / "plugin/README.md").read_text()
 
     assert not (ROOT / "plugin/.mcp.json").exists()
     assert not {"mcpServers", "userConfig"} & plugin.keys()
-    assert "claude mcp add --transport http wiki https://YOUR-ADDRESS/mcp" in readme
-    assert "Add custom connector" in readme
 
 
-def test_the_plugin_brings_its_own_guide() -> None:
+def test_the_plugin_installs_nothing_and_adds_no_server() -> None:
+    """Nobody could review what it would bring. The user follows the project's guide instead."""
+    commands = re.compile(
+        r"\b(git (clone|pull)|curl|wget|mcp add|plugin install|npx|uvx|pip install"
+        r"|docker (pull|run|compose (pull|run|up|build)))\b"
+    )
+
+    assert {
+        name: found[0] for name, text in _texts().items() if (found := commands.search(text))
+    } == {}
+
+
+def test_the_plugin_names_every_tool_that_a_server_can_offer() -> None:
+    readme = (ROOT / "plugin/README.md").read_text()
+    offered = {*TOOL_NAMES}
+    for name in ("plain", "claude-obsidian"):
+        offered |= {tool.function.__name__ for tool in _tools_of(name)}
+
+    assert set(re.findall(r"^\| `(\w+)` \|", readme, re.MULTILINE)) == offered
+
+
+def _tools_of(name: str) -> Any:
+    with tempfile.TemporaryDirectory() as folder:
+        return load(name)(Path(folder) / "wiki", Path(folder) / "state").tools()
+
+
+def test_the_skill_needs_nothing_from_the_internet() -> None:
     """The directory forbids fetching instructions from elsewhere."""
-    skill = (ROOT / "plugin/skills/deploy/SKILL.md").read_text()
-    guide = runpy.run_path(str(ROOT / "docs/bundle.py"))
+    [skill] = [text for name, text in _texts().items() if name.endswith("SKILL.md")]
 
-    assert "references/deployment.md" in skill
-    assert "https://github.com" not in skill
-    assert guide["TARGET"].read_text() == guide["bundled"]()
-    # The directory flags commands that download code and run it.
-    assert not re.search(r"\b(git (clone|pull)|curl|wget)\b", guide["bundled"]())
-    assert not re.search(r"\]\((?!https://|#)", guide["bundled"]())
+    assert "http://" not in skill
+    assert "https://" not in skill.replace("https://ADDRESS", "")

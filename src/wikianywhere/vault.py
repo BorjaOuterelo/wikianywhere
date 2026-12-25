@@ -3,6 +3,7 @@
 import hashlib
 import os
 import stat
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -11,6 +12,9 @@ from pathlib import Path
 DEFAULT_FOLDERS = ("wiki", "inbox", ".raw")
 DEFAULT_MAX_BYTES = 1024 * 1024
 DEFAULT_LIST_LIMIT = 200
+
+SYSTEM_FOLDERS = frozenset({"@eaDir", "#recycle"})
+"""What a Synology NAS adds to every shared folder: previews and deleted files."""
 
 _DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 _FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
@@ -63,7 +67,7 @@ class Vault:
 
     def read(self, path: str, *, max_bytes: int | None = None) -> Note:
         """Return one UTF-8 file."""
-        data = self._read_bytes(path, max_bytes or self.max_bytes)
+        data = self.read_bytes(path, max_bytes=max_bytes or self.max_bytes)
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError as error:
@@ -96,7 +100,8 @@ class Vault:
             raise VaultPathError(f"{path!r} is not a visible path under: {shared_folders}")
         return parts
 
-    def _read_bytes(self, path: str, limit: int) -> bytes:
+    def read_bytes(self, path: str, *, max_bytes: int) -> bytes:
+        """Return one file of any type."""
         # Opening each folder relative to the previous one, never following links,
         # means a link swapped in halfway can't redirect the read.
         *folders, name = self._parts(path)
@@ -112,15 +117,18 @@ class Vault:
         with os.fdopen(descriptor, "rb") as file:
             if not stat.S_ISREG(os.fstat(descriptor).st_mode):
                 raise VaultPathError(f"{path} is not a regular file")
-            data = file.read(limit + 1)
-        if len(data) > limit:
-            raise VaultPathError(f"{path} is larger than {limit} bytes")
+            data = file.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise VaultPathError(f"{path} is larger than {max_bytes} bytes")
         return data
 
     @staticmethod
     def _open(name: str, flags: int, directory: int, path: str) -> int:
         try:
-            return os.open(name, flags, dir_fd=directory)
+            try:
+                return os.open(name, flags, dir_fd=directory)
+            except FileNotFoundError:
+                return os.open(_other_spelling(name, directory), flags, dir_fd=directory)
         except FileNotFoundError:
             raise FileNotFoundError(f"{path} does not exist") from None
         except OSError as error:
@@ -129,8 +137,12 @@ class Vault:
     def _walk(self, folder: str) -> list[Entry]:
         entries: list[Entry] = []
         for directory, folders, names in os.walk(self.root / folder, followlinks=False):
-            folders[:] = [name for name in folders if not name.startswith(".")]
-            for name in names:
+            folders[:] = [
+                name
+                for name in folders
+                if not name.startswith(".") and name not in SYSTEM_FOLDERS and is_text(name)
+            ]
+            for name in filter(is_text, names):
                 file = Path(directory, name)
                 try:
                     status = file.lstat()
@@ -147,3 +159,22 @@ class Vault:
                     )
                 )
         return entries
+
+
+def is_text(name: str) -> bool:
+    """Tell if a name is UTF-8. Names from old zip files may not be, and can't be sent."""
+    try:
+        name.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _other_spelling(name: str, directory: int) -> str:
+    """Find a name with accents that the disk stores in another Unicode form, as a Mac does."""
+    if not name.isascii():
+        wanted = unicodedata.normalize("NFC", name)
+        for other in os.listdir(directory):
+            if unicodedata.normalize("NFC", other) == wanted:
+                return other
+    return name

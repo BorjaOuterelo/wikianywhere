@@ -69,8 +69,8 @@ def test_skills_that_touch_the_vault_say_which_tools_to_use(name: str) -> None:
 
 
 GENERAL_NAMES = skill_names(GENERAL_SKILLS)
-# Fields of the tools. The last three belong to some engines, so a skill must say "if".
-FIELDS = {"kind", "edits", "aliases", "moves", "deletes"}
+# Fields and values of the tools. Some engines lack a few, so a skill must say "if".
+FIELDS = {"kind", "rules", "edits", "aliases", "moves", "deletes"}
 
 
 def test_an_engine_without_skills_gets_the_general_ones() -> None:

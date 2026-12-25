@@ -23,7 +23,7 @@ from wikianywhere.vault import Vault, VaultPathError
 INDEX = "wiki/index.md"
 LOG = "wiki/log.md"
 RULES = "wiki/rules.md"
-WIKI, RAW, INBOX = "wiki/", "raw/", "inbox/"
+WIKI, RAW = "wiki/", "raw/"
 
 MAX_PAGE_BYTES = 100_000
 MAX_SOURCE_BYTES = 50 * 1024 * 1024
@@ -42,7 +42,7 @@ class Move(_Model):
     """A new place or name. Links to a page are corrected everywhere."""
 
     path: str
-    to: str = Field(description="wiki/ to wiki/, or inbox/ to raw/ to keep a file as a source")
+    to: str
 
 
 class Delete(_Model):
@@ -131,11 +131,8 @@ class _Drafting:
 
     def _move(self, move: Move) -> None:
         old, new = self._path(move.path), self._path(move.to)
-        inside = old.startswith(WIKI) and new.startswith(WIKI)
-        if not inside and not (old.startswith(INBOX) and new.startswith(RAW)):
-            raise EngineError(
-                f"{old} can't move to {new}: pages move inside wiki/, and inbox/ files to raw/"
-            )
+        if not (old.startswith(WIKI) and new.startswith(WIKI)):
+            raise EngineError(f"{old} can't move to {new}: only pages move, and inside wiki/")
         if {old, new} & {INDEX, LOG, RULES}:
             raise EngineError(f"{INDEX}, {LOG} and {RULES} stay where they are")
         if posixpath.splitext(old)[1] != posixpath.splitext(new)[1]:

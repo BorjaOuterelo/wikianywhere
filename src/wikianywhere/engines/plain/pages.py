@@ -9,6 +9,7 @@ from urllib.parse import quote, unquote
 
 _PROPERTY = re.compile(r"(?P<name>[\w-]+):(?:\s+(?P<value>.*))?$")
 _HEADING = re.compile(r"(?P<level>#{1,6})\s+(?P<text>.+?)\s*#*$")
+_QUOTED = re.compile(r"([\"'])(?P<text>.*)\1")
 _FENCE = re.compile(r"\s{0,3}(?P<mark>`{3,}|~{3,})")
 _INLINE_CODE = re.compile(r"(`+)(?!`).+?(?<!`)\1(?!`)")
 _LINK = re.compile(
@@ -232,10 +233,8 @@ def _values(value: str) -> list[str]:
 
 
 def _plain(value: str) -> str:
-    value = value.strip()
-    if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
-        value = value[1:-1]
-    return value
+    quoted = _QUOTED.fullmatch(value.strip())
+    return quoted["text"] if quoted else value.strip()
 
 
 def _first(values: list[str] | None) -> str | None:

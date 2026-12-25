@@ -374,13 +374,9 @@ class Journal:
         descriptor = os.open(self._wiki, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
         try:
             for name in names:
-                try:
-                    following = os.open(name, _FOLDER, dir_fd=descriptor)
-                except FileNotFoundError:
-                    if not create:
-                        raise
-                    os.mkdir(name, dir_fd=descriptor)
-                    following = os.open(name, _FOLDER, dir_fd=descriptor)
+                if create:
+                    _ensure_folder(name, descriptor)
+                following = os.open(name, _FOLDER, dir_fd=descriptor)
                 os.close(descriptor)
                 descriptor = following
             yield descriptor
@@ -397,6 +393,13 @@ class Journal:
 
 def _receipt(record: _Record) -> Receipt:
     return Receipt(record.change_id, [step.path for step in record.steps])
+
+
+def _ensure_folder(name: str, parent: int) -> None:
+    try:
+        os.stat(name, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        os.mkdir(name, dir_fd=parent)
 
 
 def _draft_of(name: str) -> str:

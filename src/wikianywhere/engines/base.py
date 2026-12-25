@@ -180,7 +180,7 @@ class Engine(ABC):
 
     api: ClassVar[int]
     """The version of this interface that the engine was written for: `api = 1`."""
-    folders: ClassVar[Sequence[str]] = ("wiki", "raw", "inbox")
+    folders: ClassVar[Sequence[str]] = ("wiki", "raw")
     writable: ClassVar[Sequence[str]] = ("wiki", "raw")
     change: ClassVar[type[Change]] = Change
     skills: ClassVar[Path] = GENERAL_SKILLS

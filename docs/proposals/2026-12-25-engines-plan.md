@@ -290,7 +290,7 @@ deleted: list[str]) -> str`, `add_entry(log, *, day: date, kind, title, note, pa
 `PlainEngine` with `create`, `plan`, `apply` and `undo`.
 
 An index line is `- [[folder/Page|Title]]: summary`, under `## Folder`. A log entry starts with
-`## [2026-12-25] add | Title`, as Karpathy suggests, and goes on top.
+`## [2026-12-25] add | Title`, as Karpathy suggests, and goes at the end.
 
 - [ ] Write the tests: `test_an_index_arranged_by_hand_keeps_its_order_and_text`,
   `test_only_the_line_of_the_changed_page_changes`, `test_eight_saves_at_once_all_reach_the_index`,

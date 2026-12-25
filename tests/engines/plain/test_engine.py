@@ -1,6 +1,5 @@
 """The whole engine: what a change leaves behind, and how it is taken back."""
 
-import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -59,7 +58,6 @@ def test_a_new_wiki_has_rules_an_index_and_a_log(engine: PlainEngine) -> None:
     assert set(content(engine)) == {"wiki/rules.md", "wiki/index.md"}
     assert read(engine, "wiki/log.md") == "# Log\n"
     assert (engine.wiki / "raw").is_dir()
-    assert (engine.wiki / "inbox").is_dir()
     assert len(read(engine, "wiki/rules.md").splitlines()) <= 40
 
 
@@ -164,7 +162,7 @@ def test_undo_brings_back_a_deleted_page(engine: PlainEngine) -> None:
 
 
 def test_undo_of_a_move_puts_everything_back(engine: PlainEngine) -> None:
-    (engine.wiki / "inbox/photo.png").write_bytes(b"\x89PNG\x00")
+    (engine.wiki / "wiki/photo.png").write_bytes(b"\x89PNG\x00")
     do(engine, files=[page("wiki/A.md"), page("wiki/B.md", text="See [[A]].")])
     before = content(engine)
     do(
@@ -172,7 +170,7 @@ def test_undo_of_a_move_puts_everything_back(engine: PlainEngine) -> None:
         kind="tidy",
         moves=[
             {"path": "wiki/A.md", "to": "wiki/letters/Alpha.md"},
-            {"path": "inbox/photo.png", "to": "raw/photo.png"},
+            {"path": "wiki/photo.png", "to": "wiki/letters/photo.png"},
         ],
     )
     assert "[[Alpha]]" in read(engine, "wiki/B.md")
@@ -226,16 +224,6 @@ def test_a_wiki_works_with_an_empty_state_folder(engine: PlainEngine, tmp_path: 
     assert "Words" in read(engine, "wiki/A.md")
 
 
-def test_a_photo_from_a_mac_can_be_added(engine: PlainEngine) -> None:
-    mac = unicodedata.normalize("NFD", "cámara.png")
-    (engine.wiki / "inbox" / mac).write_bytes(b"\x89PNG")
-
-    do(engine, kind="add", moves=[{"path": "inbox/cámara.png", "to": "raw/cámara.png"}])
-
-    assert (engine.wiki / "raw/cámara.png").read_bytes() == b"\x89PNG"
-    assert list((engine.wiki / "inbox").iterdir()) == []
-
-
 def test_open_tells_a_new_chat_what_it_needs(engine: PlainEngine) -> None:
     for number in range(12):
         do(engine, f"Save {number}", files=[page(f"wiki/P{number}.md")])
@@ -246,6 +234,7 @@ def test_open_tells_a_new_chat_what_it_needs(engine: PlainEngine) -> None:
     assert "[[wiki/P3|P3]]: New" in seen.index
     assert "Save 11" in seen.recent
     assert "Save 1\n" not in seen.recent
+    assert seen.recent.index("Save 11") < seen.recent.index("Save 10")
     assert [change.title for change in seen.changes][:2] == ["Save 11", "Save 10"]
     assert seen.notes == []
 

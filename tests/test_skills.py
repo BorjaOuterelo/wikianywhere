@@ -90,7 +90,7 @@ def test_general_skills_fit_every_engine(name: str) -> None:
     text = skill_text(GENERAL_SKILLS, name)
     mentioned = set(re.findall(r"`([a-z_]+)`", text))
 
-    assert mentioned - FIELDS - {"inbox"} <= set(TOOL_NAMES)
+    assert mentioned - FIELDS <= set(TOOL_NAMES)
     assert "obsidian" not in text.lower()
     assert len(text.splitlines()) < 60
 

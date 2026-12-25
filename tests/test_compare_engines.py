@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -45,7 +46,9 @@ async def test_a_save_waits_for_the_disk_once_through_the_tools(
     real = os.fsync
 
     def fsync(descriptor: int) -> None:
-        waits.append(descriptor)
+        # Earlier tests may still be settling their changes in the background.
+        if not isinstance(threading.current_thread(), threading.Timer):
+            waits.append(descriptor)
         real(descriptor)
 
     async with Client(build_server(Wiki(engine))) as client:

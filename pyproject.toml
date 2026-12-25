@@ -81,7 +81,8 @@ select = ["A", "B", "C4", "D1", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "R
 
 [tool.ruff.lint.per-file-ignores]
 "docs/images/build.py" = ["PLR0913", "PLR0917"]
-"src/wikianywhere/testing.py" = ["S101"]
+"src/wikianywhere/testing.py" = ["S101", "T201"]
+"examples/**/tests/**" = ["D1", "S101"]
 "tests/**" = ["D1", "PLR2004", "S101", "S105", "S106"]
 
 [tool.mypy]

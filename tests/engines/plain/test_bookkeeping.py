@@ -110,7 +110,7 @@ def test_a_moved_page_keeps_its_place() -> None:
     assert "## Things I ride\n\n- [[wiki/old/Bicycle|My bike]]: the best one" in new
 
 
-def test_an_entry_goes_on_top() -> None:
+def test_an_entry_goes_at_the_end() -> None:
     log = "# Log\n\nWhat happened.\n\n## [2026-01-01] add | Old\n\nOld.\n"
 
     new = add_entry(
@@ -127,9 +127,9 @@ def test_an_entry_goes_on_top() -> None:
 
     assert new == (
         "# Log\n\nWhat happened.\n\n"
+        "## [2026-01-01] add | Old\n\nOld.\n\n"
         "## [2026-12-25] save | Pads\n\nNew pads.\n\n"
-        "Files: [[wiki/bikes/Pads|Pads]], [[raw/a.pdf|a.pdf]]. Deleted: wiki/Old.md\n\n"
-        "## [2026-01-01] add | Old\n\nOld.\n"
+        "Files: [[wiki/bikes/Pads|Pads]], [[raw/a.pdf|a.pdf]]. Deleted: wiki/Old.md\n"
     )
 
 

@@ -1,6 +1,6 @@
 """Find the problems that need no model to find."""
 
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 
 from wikianywhere.engines.base import Finding
 from wikianywhere.engines.plain.draft import INDEX, LOG, LONG_PAGE_LINES, RAW, RULES
@@ -10,11 +10,9 @@ from wikianywhere.engines.plain.pages import Page, Paths, name_of, same
 SMALL_WIKI_BYTES = 40_000
 
 
-def find_problems(
-    pages: Mapping[str, Page], files: Mapping[str, int], others: Collection[str] = ()
-) -> list[Finding]:
-    """Check all `pages`, among `files` with their sizes. Links may also lead to `others`."""
-    paths = Paths([*files, *others])
+def find_problems(pages: Mapping[str, Page], files: Mapping[str, int]) -> list[Finding]:
+    """Check all `pages`, among `files` with their sizes."""
+    paths = Paths(files)
     links = {
         path: {link: paths.find(link, path) for link in page.links}
         for path, page in pages.items()

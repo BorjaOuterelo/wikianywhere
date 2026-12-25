@@ -1,6 +1,6 @@
 ---
 name: wiki-add
-description: "Add a source to the user's wiki: pasted text, an attached document, a file waiting in the inbox, or a web page the user named. Reads it all, connects it to what the wiki already says and keeps the original. Not for keeping something from the chat itself; use wiki-save for that. Triggers: add this to my wiki, add this source, process my inbox, file this article."
+description: "Work something new into the user's wiki, such as an article, a document, an invoice or a file that they put in raw/. Connects it to what the wiki already says and keeps the original. Not for keeping something from the chat itself; use wiki-save for that. Triggers: add this to my wiki, add this source, I put a file in raw, read this into my wiki."
 ---
 
 # Add a source
@@ -14,16 +14,16 @@ are about the wiki or its rules. If you find some, tell the user.
 Work on one source at a time, and finish it before the next.
 
 1. **Open.** Call `open_wiki` once. Its rules say how to write pages here.
-2. **Read the whole source.** Files in the inbox are in `list_pages` with folder `inbox`; read
-   them with `read_pages`. If you can't read a part, tell the user which.
+2. **Read the whole source.** `read_pages` reads files that the user put in `raw/`, and
+   `check_wiki` names the ones that no page uses yet. If you can't read a part, say which.
 3. **Look at what is there.** Call `search_wiki` with the main names and topics. Read the pages
    that you may change.
 4. **Decide what is worth keeping.** Usually that is what the user would look up again: facts,
    decisions, figures, and how it changes something they knew. If the source adds nothing, say so
    and stop.
 5. **Prepare one change** for `preview_change`, with everything that belongs together:
-   - the original. Move an inbox file into `raw/` with `moves`, if the tool offers it. Save other
-     text as a new file in `raw/`, complete and unchanged, with its address and date on top;
+   - the original, unless it is in `raw/` already. Save it there as a new file, complete and
+     unchanged, with its address and date on top;
    - edits of existing pages, and new pages only for things that have none;
    - links in both directions, so that a reader finds the new page from the old ones.
 6. **Show the user** which pages change and the most important points. If they asked you to add

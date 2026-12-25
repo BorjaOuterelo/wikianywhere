@@ -27,7 +27,8 @@ FILES = {
 def wiki(tmp_path: Path) -> Path:
     for path, text in FILES.items():
         put(tmp_path, path, text.encode())
-    put(tmp_path, "inbox/photo.png", PNG)
+    put(tmp_path, "raw/photo.png", PNG)
+    put(tmp_path, "wiki/files/photo.png", PNG)
     return tmp_path
 
 
@@ -44,7 +45,7 @@ def make(wiki: Path, **fields: Any) -> Draft:
         if path.startswith("wiki/") and path.endswith(".md")
     }
     change = PlainChange.model_validate({"title": "Test", **fields})
-    return draft(change, Vault(wiki, folders=("wiki", "raw", "inbox")), pages, found)
+    return draft(change, Vault(wiki, folders=("wiki", "raw")), pages, found)
 
 
 def page(path: str = "wiki/New.md", text: str = "New.", summary: str = "New") -> dict[str, Any]:
@@ -117,17 +118,17 @@ def test_a_page_can_be_moved_and_edited_together(wiki: Path) -> None:
     assert b"[[Brakes|pads]]" in (made.after["wiki/Bike.md"] or b"")
 
 
-def test_moving_inbox_to_raw_adds_a_source_byte_for_byte(wiki: Path) -> None:
-    made = make(wiki, kind="add", moves=[{"path": "inbox/photo.png", "to": "raw/photo.png"}])
+def test_a_picture_moves_byte_for_byte(wiki: Path) -> None:
+    made = make(wiki, moves=[{"path": "wiki/files/photo.png", "to": "wiki/pads.png"}])
 
     assert made.problems == []
-    assert made.after == {"raw/photo.png": PNG, "inbox/photo.png": None}
+    assert made.after == {"wiki/pads.png": PNG, "wiki/files/photo.png": None}
 
 
 @pytest.mark.parametrize(
     ("path", "to"),
     [
-        ("inbox/photo.png", "wiki/photo.png"),
+        ("raw/photo.png", "wiki/photo.png"),
         ("wiki/Bike.md", "raw/Bike.md"),
         ("raw/manual.md", "raw/other.md"),
         ("raw/manual.md", "wiki/manual.md"),
@@ -135,7 +136,7 @@ def test_moving_inbox_to_raw_adds_a_source_byte_for_byte(wiki: Path) -> None:
         ("wiki/log.md", "wiki/other.md"),
         ("wiki/rules.md", "wiki/other.md"),
         ("wiki/Bike.md", "wiki/rules.md"),
-        ("inbox/photo.png", "raw/manual.md"),
+        ("wiki/files/photo.png", "raw/new.png"),
         ("wiki/Bike.md", "wiki/parts/Pads.md"),
         ("wiki/Bike.md", "wiki/Bike.txt"),
         ("wiki/Bike.md", "../x.md"),

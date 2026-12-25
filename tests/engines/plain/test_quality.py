@@ -1,26 +1,17 @@
-"""Search quality on the questions that claude-obsidian labeled for its own search."""
+"""Search quality on our own questions, stricter than for other engines."""
 
-import json
-import shutil
 from pathlib import Path
 
-from wikianywhere.engines.plain.index import SearchIndex
+from wikianywhere.engines.plain import PlainEngine
+from wikianywhere.testing import LIBRARY, QUESTIONS
 
-QUESTIONS = Path(__file__).parents[3] / ("vendor/claude-obsidian/tests/fixtures/retrieval-quality")
 
+def test_the_right_page_is_first_for_every_question(tmp_path: Path) -> None:
+    engine = PlainEngine(tmp_path / "wiki", tmp_path / "state")
+    engine.create()
+    for title, text in LIBRARY.items():
+        (engine.wiki / f"wiki/{title}.md").write_text(text, "utf-8")
 
-def test_the_right_page_is_first_for_10_of_11_questions(tmp_path: Path) -> None:
-    shutil.copytree(QUESTIONS / "pages", tmp_path / "vault/wiki")
-    index = SearchIndex(tmp_path / "vault", tmp_path / "state")
-    missed = []
-    answerable = 0
-    for item in json.loads((QUESTIONS / "queries.json").read_text())["queries"]:
-        if item["expected_pages"]:
-            answerable += 1
-            first = [passage.path for passage in index.search(item["query"], 5).pages][:1]
-            if not set(first) & set(item["expected_pages"]):
-                missed.append(item["id"])
+    first = {query: engine.search(query, 5).pages[0].path for query in QUESTIONS}
 
-    assert answerable == 11
-    # It means "tired" where the page says so in other words. Words are all we match.
-    assert missed == ["semantic-synonym"]
+    assert first == {query: f"wiki/{title}.md" for query, title in QUESTIONS.items()}

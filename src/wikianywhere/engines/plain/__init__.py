@@ -25,7 +25,6 @@ from wikianywhere.engines.base import (
 )
 from wikianywhere.engines.plain.bookkeeping import Entry, PageChanges, add_entry, update_index
 from wikianywhere.engines.plain.draft import (
-    INBOX,
     INDEX,
     LOG,
     MAX_SOURCE_BYTES,
@@ -66,7 +65,6 @@ class PlainEngine(Engine):
 
     api = 1
     change = PlainChange
-    writable = ("wiki", "raw", "inbox")
 
     def __init__(self, wiki: Path, state: Path) -> None:
         """Keep the pages in `wiki`, and the history and the search index in `state`."""
@@ -122,14 +120,14 @@ class PlainEngine(Engine):
                 Finding("sync-conflict", path, "the same page was edited in two places")
                 for path in self._index.conflicts()
             ),
-            *find_problems(readable, files, self._inbox()),
+            *find_problems(readable, files),
         ]
 
     def plan(self, change: Change) -> Plan:
         """Prepare a change and say what is wrong with it."""
         if not isinstance(change, PlainChange):
             change = PlainChange(**change.model_dump())
-        files = [*self._index.files(), *self._inbox()]
+        files = self._index.files()
         made = draft(change, self.vault, self._index.pages(), files)
         return Plan(
             new_change_id(change.title),
@@ -232,10 +230,6 @@ class PlainEngine(Engine):
         text = _decoded(INDEX, index)
         return update_index(text, changes, Paths({*files, *gone}), Paths(after)).encode()
 
-    def _inbox(self) -> list[str]:
-        listing = self.vault.list_files(INBOX.rstrip("/"), limit=10_000)
-        return [entry.path for entry in listing.entries]
-
     def _read(self, path: str) -> bytes | None:
         try:
             return self.vault.read_bytes(path, max_bytes=MAX_SOURCE_BYTES)
@@ -261,4 +255,5 @@ def _decoded(path: str, data: bytes | None) -> str:
 
 def _latest(log: str) -> str:
     entries = re.split(r"(?m)^(?=## )", log)
-    return "".join(entries[1 : RECENT + 1]).rstrip()
+    # The log grows at the end. A chat reads the newest first, in case the rest is cut.
+    return "\n\n".join(entry.strip() for entry in reversed(entries[1:][-RECENT:]))

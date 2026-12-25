@@ -14,13 +14,13 @@ import pytest
 from wikianywhere.engines.base import EngineError, PageChangedError
 from wikianywhere.engines.plain.journal import Journal, Step
 
-OLD = {"wiki/A.md": b"old a", "wiki/B.md": b"old b", "inbox/c.png": b"\x89PNG\x00"}
+OLD = {"wiki/A.md": b"old a", "wiki/B.md": b"old b", "wiki/files/c.png": b"\x89PNG\x00"}
 NEW = {"wiki/A.md": b"new a", "wiki/new/D.md": b"new d", "raw/c.png": b"\x89PNG\x00"}
 STEPS = [
     Step("wiki/A.md", b"old a", b"new a"),
     Step("wiki/new/D.md", None, b"new d"),
-    Step("raw/c.png", None, OLD["inbox/c.png"]),
-    Step("inbox/c.png", OLD["inbox/c.png"], None),
+    Step("raw/c.png", None, OLD["wiki/files/c.png"]),
+    Step("wiki/files/c.png", OLD["wiki/files/c.png"], None),
     Step("wiki/B.md", b"old b", None),
 ]
 CALLS = ("open", "write", "fsync", "rename", "unlink", "mkdir")
@@ -399,8 +399,8 @@ def test_a_settled_change_is_not_looked_at_again(
 
 def test_equal_contents_are_stored_once(wiki: Path, tmp_path: Path) -> None:
     data = b"x" * 90_000
-    (wiki / "inbox/big.pdf").write_bytes(data)
-    steps = [Step("raw/big.pdf", None, data), Step("inbox/big.pdf", data, None)]
+    (wiki / "wiki/files/big.pdf").write_bytes(data)
+    steps = [Step("raw/big.pdf", None, data), Step("wiki/files/big.pdf", data, None)]
 
     write(Journal(wiki, tmp_path / "state"), steps=steps)
 

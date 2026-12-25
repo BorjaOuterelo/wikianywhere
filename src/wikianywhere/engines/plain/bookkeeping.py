@@ -58,7 +58,7 @@ def update_index(text: str, changes: PageChanges, before: Paths, after: Paths) -
 
 
 def add_entry(log: str, entry: Entry) -> str:
-    """Put one entry above the others, below the introduction."""
+    """Add one entry at the end. The log only ever grows."""
     body = [re.sub(r"(?m)^(\s*)#", r"\1\\#", entry.note.strip())]
     names = [f"[[{path.removesuffix('.md')}|{name_of(path)}]]" for path in entry.paths]
     if names:
@@ -71,11 +71,7 @@ def add_entry(log: str, entry: Entry) -> str:
         body[-1] = body[-1].removesuffix(".")
     heading = f"## [{entry.day.isoformat()}] {entry.kind} | {entry.title}"
     text = "\n\n".join([heading, *filter(None, body)])
-    lines = (log or "# Log\n").splitlines(keepends=True)
-    first = next((n for n, line in enumerate(lines) if line.startswith("## ")), len(lines))
-    start = "".join(lines[:first]).rstrip("\n")
-    rest = "".join(lines[first:])
-    return f"{start}\n\n{text}\n" + (f"\n{rest}" if rest else "")
+    return f"{(log or '# Log').rstrip()}\n\n{text}\n"
 
 
 def _page_of(line: str, paths: Paths) -> str | None:

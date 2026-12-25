@@ -87,7 +87,9 @@ select = ["A", "B", "C4", "D1", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "R
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "evals", "docs"]
+explicit_package_bases = true
+mypy_path = "src:evals"
+files = ["src", "tests", "evals", "docs", "scripts"]
 exclude = ["^vendor/"]
 
 [tool.pytest.ini_options]

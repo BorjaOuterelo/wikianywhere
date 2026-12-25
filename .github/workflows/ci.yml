@@ -156,6 +156,8 @@ jobs:
           docker compose up --detach --wait --wait-timeout 90
           curl --fail http://127.0.0.1:8765/healthz
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8765/mcp)" = 401
+      - name: Use it as several chats would
+        run: scripts/try-image.sh ghcr.io/borjaouterelo/wikianywhere:latest
       - if: failure()
         run: docker compose logs
 
@@ -172,3 +174,17 @@ jobs:
         run: |
           echo "$RESULTS"
           test "$RESULTS" = "success success success success success success"
+
+  # The newest main, to try on a real NAS before a release.
+  edge:
+    if: github.event_name == 'push'
+    needs: ci
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/image.yml
+    with:
+      ref: ${{ github.sha }}
+      tags: type=raw,value=edge

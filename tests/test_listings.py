@@ -124,3 +124,14 @@ def test_the_skill_needs_nothing_from_the_internet() -> None:
 
     assert "http://" not in skill
     assert "https://" not in skill.replace("https://ADDRESS", "")
+
+
+def test_a_release_is_explained_in_plain_words() -> None:
+    """The release pull request fails here until someone writes its summary."""
+    summary = ROOT / f"docs/releases/{VERSION}.md"
+
+    assert summary.is_file(), f"write {summary.relative_to(ROOT)}: see docs/releasing.md"
+    text = summary.read_text()
+    assert "## What's new" in text
+    assert "## How to update" in text
+    assert not re.search(r"\]\((?!https://)", text), "GitHub shows it away from our other files"

@@ -159,7 +159,7 @@ def connect() -> tuple[int, str]:
         text(686, 140, "wikianywhere", 18, weight="700"),
         text(686, 174, "MCP tools + skills,", 16, "soft"),
         text(686, 196, "search, sign-in", 16, "soft"),
-        logo("ours", 667, 209, 38),
+        logo("ours", 660, 202, 52),
         arrow("M772 178H794"),
         box(802, 98, 160, 160, "peach"),
         text(882, 140, "Wiki engine", 18, weight="700"),
@@ -251,7 +251,7 @@ def draw(name: str, theme: str) -> str:
     body = Template(body).substitute(
         markdown=(HERE / f"logos/markdown-{theme}.svg").read_text("utf-8").strip(),
         obsidian=(HERE / "logos/obsidian.svg").read_text("utf-8").strip(),
-        ours=icon().strip().replace(' width="1024" height="1024"', ""),
+        ours=mark(theme),
     )
     colors = dict(zip(NAMES, THEMES[theme].split(), strict=True))
     style = "".join(
@@ -280,22 +280,25 @@ def draw(name: str, theme: str) -> str:
     )
 
 
-def icon() -> str:
-    """Return the plugin's square icon: a W and an A that share a line, drawn as linked notes."""
-    colors = dict(zip(NAMES, THEMES["dark"].split(), strict=True))
-    notes = [
-        *((20, 56, 11, "blue"), (49, 144, 11, "teal"), (78, 80, 11, "blue")),
-        *((107, 144, 11, "teal"), (143, 56, 15, "mauve"), (180, 144, 11, "peach")),
-        *((121.4, 108.8, 9, "peach"), (165.2, 108.8, 9, "peach")),
-    ]
-    dots = "".join(
-        f'<circle cx="{x}" cy="{y}" r="{r}" fill="#{colors[look]}"/>' for x, y, r, look in notes
+def mark(theme: str) -> str:
+    """Return our logo: a W and an A drawn as one line."""
+    colors = dict(zip(NAMES, THEMES[theme].split(), strict=True))
+    return (
+        '<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="20" y1="52" x2="180" '
+        f'y2="148"><stop stop-color="#{colors["mauve"]}"/>'
+        f'<stop offset="1" stop-color="#{colors["blue"]}"/></linearGradient>'
+        '<path d="M20 52L52 148L84 82L116 148L148 52L180 148M131 118H165" fill="none" '
+        'stroke="url(#fade)" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>'
     )
+
+
+def icon() -> str:
+    """Return the plugin's square icon: our logo on a dark ground."""
+    colors = dict(zip(NAMES, THEMES["dark"].split(), strict=True))
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1024" height="1024">'
         f'<rect width="200" height="200" fill="#{colors["base"]}"/>'
-        '<path d="M20 56L49 144L78 80L107 144L143 56L180 144M121.4 108.8H165.2" fill="none" '
-        f'stroke="#{colors["soft"]}" stroke-width="8" stroke-linejoin="round"/>{dots}</svg>\n'
+        f'<g transform="translate(16 16) scale(.84)">{mark("dark")}</g></svg>\n'
     )
 
 

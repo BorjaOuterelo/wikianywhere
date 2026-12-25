@@ -102,7 +102,7 @@ def test_existing_claude_obsidian_wikis_keep_their_engine(tmp_path: Path) -> Non
 
 
 def test_a_new_wiki_gets_the_default(tmp_path: Path) -> None:
-    assert choose(None, [tmp_path / "new"]) == DEFAULT == "claude-obsidian"
+    assert choose(None, [tmp_path / "new"]) == DEFAULT == "plain"
 
 
 def test_a_mix_of_wikis_asks_for_the_setting(tmp_path: Path) -> None:

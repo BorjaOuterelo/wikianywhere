@@ -2,9 +2,9 @@
 
 Use your own Obsidian LLM wiki from Claude, and get help putting it on a NAS or home server.
 
-wikianywhere is a server that you run yourself. It turns sources into linked Markdown notes with
-the method of [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian), and lets Claude
-search, read and change them over MCP. This plugin adds a skill that helps you deploy, connect,
+wikianywhere is a server that you run yourself. It holds a wiki of linked Markdown pages, after
+[Andrej Karpathy's idea](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), and lets
+Claude search, read and change them over MCP. This plugin adds a skill that helps you deploy, connect,
 check and upgrade that server. wikianywhere is an independent project.
 
 ## What you need

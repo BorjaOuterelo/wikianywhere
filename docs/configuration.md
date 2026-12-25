@@ -43,7 +43,7 @@ Without `WIKIANYWHERE_ENGINE`:
 
 - wikis with a `.claude-obsidian.json` keep the engine `claude-obsidian`, so an update never
   changes it for you;
-- new wikis get the default, `claude-obsidian`;
+- new wikis get the default, `plain`;
 - if only some of your wikis have that file, the server asks you to choose.
 
 `doctor` shows the engine and its version. [Engines](engines.md) explains how they differ and how to
@@ -57,11 +57,11 @@ One server can hold several wikis. Name them, and run `init`:
 WIKIANYWHERE_WIKIS=bikes,finances,home
 ```
 
-Each name is a folder inside `WIKIANYWHERE_VAULT`, and a complete vault: it has its own
-notes, sources, index, log, filing mode and search index. In Obsidian, open each folder as
+Each name is a folder inside `WIKIANYWHERE_VAULT`, and a complete wiki: it has its own
+pages, sources, rules, index, log and history. In Obsidian, open each folder as
 a vault of its own.
 
-They behave like separate vaults of claude-obsidian. Every tool works in one wiki, and an
+Every tool works in one wiki, and an
 approved change can't be applied in another. The exception is `search_wiki`, which looks in
 all of them when Claude doesn't name one, so that Claude can find the right wiki.
 

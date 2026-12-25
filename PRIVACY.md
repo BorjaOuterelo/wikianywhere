@@ -16,7 +16,9 @@ All of it stays on the machine that you chose:
 
 | Data | Where | How long |
 | --- | --- | --- |
-| Your notes, sources and search index | The vault folder | Until you delete them |
+| Your notes and sources | The vault folder | Until you delete them |
+| A search index of them | The state volume, or the vault with the engine `claude-obsidian` | Until you delete it |
+| With the engine `plain`: the old and new text of each change, for undo. It includes deleted pages | The state volume | 90 days, and the last change of each page longer. To erase it, stop the server and delete the `history` folder |
 | A hash of your password, never the password | Your settings | Until you change it |
 | Each connected app's name and return address | The state volume | Until you delete the volume; apps that never signed in are removed as newer ones arrive |
 | Hashes of sign-in keys | The state volume | Access ends after an hour, and renewal 60 days after its last use. `wikianywhere disconnect-all` deletes them all |

@@ -1,147 +1,105 @@
 # wikianywhere design
 
-Status: accepted for 0.1.0 · 2026-12-24
-
 ## Problem
 
-[claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian) turns a folder
-of Markdown into an LLM wiki, following
-[Andrej Karpathy's pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
-It is a local plugin: its skills run Python commands on the machine that holds
-the vault. claude.ai and the Claude phone app can't reach that machine, and a
-computer at home is not always on.
+An LLM wiki is a folder of Markdown that a model writes and keeps up to date, after
+[Andrej Karpathy's idea](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). It
+usually lives on one computer. claude.ai and the phone app can't reach that computer, and it is not
+always on.
 
-wikianywhere runs the same core on an always-on host, such as a NAS, and exposes it
-as one remote MCP server. Every Claude app uses the same tools, the same skills
-and the same write checks.
+wikianywhere runs on a machine that is, such as a NAS, and gives every Claude app the same wiki
+with the same tools, skills and checks.
 
 ## Goals
 
-- One path for every client. Claude Code uses the server too, so there is one
-  writer and one behavior.
-- Keep claude-obsidian's guarantees: preview before apply, hash checks,
-  create-only raw sources, recoverable writes.
+- One path for every app. Claude Code uses the server too, so there is one writer.
+- Nothing is written without a preview, and nothing is half written.
 - Safe to expose to the internet by default.
-- Few calls per task. A question should take two or three tool calls.
-- Plain Markdown on your disk. Removing wikianywhere leaves a normal vault.
+- Few calls. One or two for a question, and four or fewer for a save.
+- Plain Markdown on your disk. Without wikianywhere, the wiki still opens in Obsidian.
+- People can [replace the engine](engines.md) without changing the server.
 
 ## Non-goals
 
-- Replacing claude-obsidian. We vendor it unmodified and send fixes upstream.
 - Syncing files. Syncthing already does this well.
-- Multiple users. One server serves one owner.
-- Fetching web pages or parsing PDFs on the server. Claude does that and sends text.
+- Several users. One server serves one owner.
+- Running a model, fetching web pages or reading PDFs on the server. Claude does that.
 
 ## Architecture
 
 ```text
 claude.ai · phone · Desktop ─┐  HTTPS (tunnel)
-Claude Code ─────────────────┴─► wikianywhere ─► claude-obsidian core ─► vault/
-                                 │ OAuth       (subprocess)           ▲
-                                 │ tools                              │ Syncthing
-                                 └ skills                  Obsidian on your PC
+Claude Code ─────────────────┴─► wikianywhere ─► engine ─► wiki/ and raw/
+                                 │ sign-in      │ plain           ▲
+                                 │ tools        │ claude-obsidian │ Syncthing
+                                 └ previews     └ yours           Obsidian on your PC
 ```
 
 | Module | Responsibility |
 |---|---|
-| `config` | Read and validate settings; refuse unsafe combinations |
-| `core` | Run the vendored CLI and turn its exit codes into typed errors |
-| `vault` | Bounded, confined reads |
-| `search` | Keep the core's BM25 index fresh and query it |
-| `wikis` | Keep several wikis apart, and search all of them |
-| `changes` | Turn a small change request into a transaction bundle; hold previews |
-| `auth` | OAuth login for one owner, plus static tokens |
+| `config` | Read the settings and refuse unsafe ones |
+| `auth` | Sign-in for one owner, and static tokens |
+| `app`, `cli` | The HTTP application and the `wikianywhere` command |
 | `server` | Define the MCP tools and attach the skills |
-| `app` | Assemble the HTTP application |
-| `cli` | The `wikianywhere` command |
+| `wikis` | Keep several wikis apart, and search all of them |
+| `previews` | Remember what the user was shown, and apply exactly that |
+| `vault` | Read files without ever leaving the allowed folders |
+| `skills` | Skills that work with every engine |
+| `engines` | The interface, the choice of an engine, and our two engines |
+| `testing` | The tests that every engine must pass |
 
 ## Tools
 
-| Tool | Writes | Purpose |
-|---|---|---|
-| `open_wiki` | no | Hot cache, index, mode and health in one call |
-| `search_wiki` | no | Ranked passages from the core's BM25 index |
-| `read_pages` | no | Several files in one call, each with its SHA-256 |
-| `list_pages` | no | Paths under `wiki/`, `inbox/` or `.raw/` |
-| `lint_wiki` | no | The core's deterministic lint report |
-| `get_workflow` | no | Skill text, for chats that can't load MCP skills |
-| `preview_change` | no | Validate one complete change of any kind below and return a plan |
-| `preview_capture` | no | Plan byte-exact copies of inbox files in `.raw/captured/` |
-| `preview_mode` | no | Plan a change of the filing mode |
-| `suggest_path` | no | The path that the core's router suggests for a new page |
-| `apply_change` | yes | Apply exactly the plan that was previewed |
+The [README](../README.md#tools) lists them. All but `apply_change` only read.
 
-### What the server does for the model
+1. `preview_change` lets the engine check a complete change. Nothing is written. The server keeps
+   the plan under a `change_id` for 30 minutes.
+2. Claude shows the user what would change.
+3. `apply_change` hands exactly that plan to the engine, once. If a file changed in between, the
+   engine refuses. Calling it again returns the first answer, because a phone can lose a reply.
 
-A chat can't compute SHA-256 or generate canonical IDs, and resending whole
-files wastes context. `preview_change` therefore accepts:
+With several wikis, every tool except `get_workflow` takes a `wiki`, and only `search_wiki` may
+leave it out. See [decision 5](adr/0005-several-wikis-as-separate-vaults.md).
 
-- `content` for new files, or `edits` (exact find and replace) for existing ones;
-- `log_entry`, placed above the existing entries;
-- source and claim records without IDs, hashes or timestamps, which the server
-  fills in and merges into the ledgers.
+## The engine `plain`
 
-The core still validates the finished bundle. wikianywhere adds convenience, never
-an exception to the core's rules.
+| Module | Responsibility |
+|---|---|
+| `pages` | Read titles, properties, sections and links as Obsidian does |
+| `draft` | Turn a request into files before and after, and say what is wrong with it |
+| `bookkeeping` | Write the lines in the index and the entry in the log |
+| `journal` | Make a change completely or not at all, and remember it |
+| `index` | Search with SQLite |
+| `health` | Find broken links, duplicates, unused sources and similar problems |
 
-### Kinds of change
+**Writing.** One file in the state folder records the whole change, with old and new contents. When
+the disk has confirmed it, the pages are swapped without waiting for each one. After a power cut, the
+next start finishes the change from that file. It leaves alone what someone edited since.
 
-`operation` decides what a change may write. The core enforces it.
+**Index and log.** The server writes them when a change is applied, from the files as they are then.
+So two chats that save different pages don't get in each other's way, and an index that you
+arranged by hand keeps its order.
 
-| Operation | May write | Also checked |
-|---|---|---|
-| `save` | `wiki/` | Catalog link, log entry and hot cache |
-| `ingest` | `wiki/`, new `.raw/` files | The same, and the source ledger |
-| `autoresearch` | `wiki/`, new `.raw/` files | |
-| `markdown`, `lint-fix` | `wiki/` | |
-| `canvas` | `wiki/canvases/` | JSON Canvas structure, IDs and file references |
-| `base` | `.base` files in `wiki/` | YAML structure |
-| `fold` | One page in `wiki/folds/`, the index and the log | All three together |
+**Search.** Before each search the engine compares times and sizes of the files, and reads only what
+changed. The database can always be built again.
 
-### Preview and apply
+[Decision 7](adr/0007-plain-engine.md) says where each idea comes from.
 
-1. `preview_change` builds the bundle, runs the core's `workflow inspect` and
-   stores it under the returned `change_id`. Nothing is written.
-2. Claude shows the summary to the user.
-3. `apply_change(change_id)` runs `workflow apply` with that hash.
+## The engine `claude-obsidian`
 
-If a file changed in between, the core exits 75 and nothing is written. Previews
-are kept in memory, expire after 30 minutes and are limited in number.
+It runs the [unmodified project](https://github.com/AgriciDaniel/claude-obsidian) in a process of
+its own, and turns its exit codes into errors that Claude understands. A chat can't compute
+hashes or IDs, so `preview_change` fills them in, and the project still validates the result. Its
+kinds of change, ledgers and filing modes are fields and extra tools that only this engine has.
 
-### Several wikis
-
-A server may hold several wikis. Each has its own core, reader, search index and pending
-previews. With more than one, every tool except `get_workflow` takes a `wiki`, and only
-`search_wiki` may leave it out. With one, the tools are the same as if this feature didn't
-exist. See [decision 5](adr/0005-several-wikis-as-separate-vaults.md).
-
-### Waiting for each other
-
-The core locks the vault while it writes, and gives up after ten seconds. On a NAS with hard
-disks one change can take longer, so the server makes changes and index updates wait in line
-before they reach the core. If another program holds the lock, the tool asks Claude to make the
-same call again: a preview stays valid.
-
-## Skills
-
-The server ships 13 of claude-obsidian's 15 skills over the
-[Skills extension](https://modelcontextprotocol.io/extensions/skills/overview).
-They are adapted from claude-obsidian: the judgment is the same, and the shell
-commands become tool calls. `upstream.json` records the hash of each original,
-and a test fails when upstream changes one, so an upgrade can't silently drift.
-It also names the two skills that the server replaces: `wiki-retrieve` and `wiki-cli`.
-
-A skill is only text. Its scripts become tools that run the core's Python in the
-container. A skill that has no script, such as `think`, needs no tool.
-
-claude-obsidian's agents don't travel over MCP. They are optional read-only
-helpers, so the skills process sources one at a time instead.
+It serves 13 of the project's 15 skills, with tool calls in place of shell commands. A test fails when
+the project changes one, so an upgrade can't drift unnoticed. [Conformance](conformance.md)
+describes how we compare it with the original.
 
 ## Security
 
-See the [threat model](threat-model.md). In short: no unauthenticated mode on a
-public address, OAuth with PKCE, hashed credentials at rest, separate read and
-write scopes, and no tool that can delete a file or run a command.
+See the [threat model](threat-model.md). In short: always a sign-in, OAuth with PKCE, hashed
+credentials, separate read and write access, and no tool that runs a command.
 
 ## Decisions
 

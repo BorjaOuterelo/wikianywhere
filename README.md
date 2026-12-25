@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center">
-  <strong>Your <a href="https://github.com/AgriciDaniel/claude-obsidian">claude-obsidian</a> wiki, from every Claude app, even while your computer is off.</strong>
+  <strong>A wiki that Claude keeps for you, from every Claude app, even while your computer is off.</strong>
 </p>
 
 <p align="center">
@@ -32,8 +32,8 @@ Karpathy's [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c115
 Claude reads your sources and keeps a linked, sourced wiki for you.
 
 > [!WARNING]
-> wikianywhere is new. It is tested against the real core, and claude.ai, the phone app and Claude
-> Code have all used it on a Synology NAS, behind the NAS's own reverse proxy. The two tunnels
+> wikianywhere is new. claude.ai, the phone app and Claude Code have all used it on a Synology
+> NAS, behind the NAS's own reverse proxy. The two tunnels
 > have not been tried yet. Keep a backup, and please
 > [report what you find](https://github.com/BorjaOuterelo/wikianywhere/issues).
 
@@ -41,7 +41,7 @@ Claude reads your sources and keeps a linked, sourced wiki for you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/connect-dark.svg">
-  <img src="docs/images/connect-light.svg" width="100%" alt="Your Claude apps connect through a secure tunnel, with HTTPS and your sign-in, to wikianywhere on your NAS or server. It runs the unmodified claude-obsidian engine on your vault of Markdown files, which syncs with Obsidian on your computer.">
+  <img src="docs/images/connect-light.svg" width="100%" alt="Your Claude apps connect through a secure tunnel, with HTTPS and your sign-in, to wikianywhere on your NAS or server. It runs a wiki engine, plain or claude-obsidian, on your folder of Markdown files, which syncs with Obsidian on your computer.">
 </picture>
 
 **A source becomes knowledge you can use.** Share something once, and it's linked to what you
@@ -66,33 +66,51 @@ wikianywhere is a server for the [Model Context Protocol](https://modelcontextpr
 
 - **Tools** do the work: search, read, check, preview and apply. Their Python runs on your
   server, so a phone can use them too.
-- **Skills** tell Claude how to do it well: ingest a source, answer from your notes, research a
-  topic. The server delivers 13 of claude-obsidian's skills itself, through MCP's official
+- **Skills** tell Claude how to do it well: add a source, answer from your notes, tidy up. The
+  server delivers them itself, through MCP's official
   [Skills extension](https://modelcontextprotocol.io/extensions/skills/overview). You install
   nothing on each device, and the skills always match the server's version.
 
-In Claude Code the skills appear as commands such as `/wiki:wiki-ingest`. The extension is new
+In Claude Code the skills appear as commands such as `/wiki:wiki-add`. The extension is new
 and [apps are still adding it](https://modelcontextprotocol.io/extensions/client-matrix), so an
 app without it gets the same instructions from a tool, `get_workflow`.
 
 ## What you get
 
-- **The same skills everywhere.** Ingest, query, save, lint, research, canvas, Bases and more,
+- **The same skills everywhere.** Add, ask, save, tidy, research and rules,
   [delivered by the server](#built-on-open-standards) to each app you connect.
 - **Few calls.** A search returns the passages themselves, so many questions take one
   call. Reading several notes also takes one.
-- **The same behavior, tested.** 176 of claude-obsidian's own tests also run through
-  wikianywhere's tools, and must end the same way. See [conformance](docs/conformance.md).
+- **Undo.** Every change can be taken back for 90 days, also a move or a deletion.
+- **Rules that you own.** `wiki/rules.md` says what your wiki is for and how pages are written. You
+  and Claude improve it together.
 - **Changes that you can check.** Claude previews every change. The server applies
   exactly that preview, all or nothing, and refuses if a file has changed since.
-- **Sources you can trace.** Raw sources are never edited, and a ledger links each
-  claim to its evidence.
-- **One wiki or several.** Keep subjects such as bikes and finances as separate vaults on one
+- **Sources you can trace.** Originals are never edited, and pages say where a fact comes from
+  and from when it is.
+- **One wiki or several.** Keep subjects such as bikes and finances apart on one
   server. Claude can search all of them to find the right one. See
   [several wikis](docs/configuration.md#several-wikis).
 - **Your own sign-in.** One owner, one password, and a read-only option for each app.
-- **No lock-in.** The vault is a folder of Markdown files. Remove wikianywhere and
+- **No lock-in.** A wiki is a folder of Markdown files. Remove wikianywhere and
   everything still opens in Obsidian.
+
+## Engines
+
+An engine decides how a wiki is searched, checked and changed. You choose one with a setting, and
+[you can write your own](docs/engines.md) in about 100 lines of Python.
+
+| | `plain`, the default | `claude-obsidian` |
+| --- | --- | --- |
+| What it is | Our own engine, made for this server | The unmodified [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian) |
+| Ideas from | [Karpathy's LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) and [Anthropic's work on agent memory](https://www.anthropic.com/research/components-of-agent-memory) | Karpathy's LLM wiki |
+| Good at | Speed, undo, moving and merging pages, rules of your own | Evidence ledgers, filing modes, canvases and Bases |
+| Save 5 pages | 0.13 s | 10.5 s |
+| First search after a save | 0.02 s | 10 s |
+
+Measured on a two-core NAS with hard disks and 30 pages. claude-obsidian is made for a computer,
+where it is much faster. Compare them on your own machine with `scripts/compare_engines.py`.
+An existing claude-obsidian wiki keeps its engine.
 
 ## Quick start
 
@@ -113,7 +131,7 @@ docker compose --profile tailscale up -d
 ```
 
 Then add `https://YOUR-ADDRESS/mcp` in Claude under **Settings → Connectors → Add
-custom connector**, and sign in with your password. Ask it to "ingest this into my
+custom connector**, and sign in with your password. Ask it to "add this to my
 wiki" and paste something.
 
 ### Try it on your computer
@@ -154,16 +172,16 @@ documentation; [corrections are welcome](https://github.com/BorjaOuterelo/wikian
 | Tool | What it does |
 | --- | --- |
 | `open_wiki` | The wiki's rules, its index and what happened last |
-| `search_wiki` | Ranked passages from your pages |
+| `search_wiki` | The best passages from your pages, then from the sources |
 | `read_pages` | Up to 20 files in one call |
-| `list_pages` | Files in the wiki, the inbox or the raw sources |
+| `list_pages` | The files in a folder |
 | `check_wiki` | Problems that code can find, such as broken links |
 | `get_workflow` | A skill's text, for chats that can't load skills |
 | `preview_change` | Checks a complete change and writes nothing |
 | `apply_change` | Writes what a preview showed |
-| `undo_change` | Previews the opposite of an earlier change, if the engine can |
+| `undo_change` | Previews the opposite of an earlier change. Only `plain` has it |
 
-claude-obsidian adds a few of its own:
+With the engine `claude-obsidian` there are four more:
 
 | Tool | What it does |
 | --- | --- |
@@ -174,19 +192,17 @@ claude-obsidian adds a few of its own:
 
 With [several wikis](docs/configuration.md#several-wikis), each tool also takes the name of one.
 
-There is no tool that deletes a file or runs a command.
+With `plain`, a change can also move or delete pages. No tool deletes a source or runs a command.
 
 ## Limits
 
 - The sources and notes that Claude reads go to Anthropic, as with anything you
   paste into a chat. Your vault as a whole stays on your machine.
-- Two of claude-obsidian's 15 skills are not served, because the server does their work
-  itself: `wiki-retrieve` (the search index) and `wiki-cli` (reading through Obsidian).
 - The server never visits websites. Claude reads a page with its own web tool, or you
-  clip it into the inbox.
+  save it in the folder `raw/`.
 - Search matches words, not meaning.
-- Claude reads text files, up to 1 MiB each. It can archive a PDF or image from the inbox,
-  but not read it from there: attach it to the chat for that.
+- Claude reads text files, up to 1 MiB each. To have a PDF or an image
+  read, attach it to the chat.
 - One owner for each server. It is not for teams.
 
 ## Documentation
@@ -195,14 +211,22 @@ There is no tool that deletes a file or runs a command.
 - [Configuration](docs/configuration.md): settings and commands
 - [Threat model](docs/threat-model.md): what is protected, and what isn't
 - [Privacy policy](PRIVACY.md): what your server keeps, and who else sees it
-- [Conformance](docs/conformance.md): how remote use is held to the original
+- [Engines](docs/engines.md): how they differ, and how to write one
+- [Conformance](docs/conformance.md): how the claude-obsidian engine is held to the original
 - [Design](docs/design.md) and [decision records](docs/adr/README.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## Credits and license
 
-The knowledge engine is [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian)
-by AgriciDaniel, included unmodified under the MIT license. If wikianywhere is useful to
-you, give that project a star too. wikianywhere is also under the [MIT license](LICENSE). It
-is an independent project, not affiliated with or endorsed by claude-obsidian, Obsidian or
-Anthropic. Claude and Obsidian are trademarks of their owners. See [NOTICE](NOTICE).
+The idea of a wiki that a model keeps is
+[Andrej Karpathy's](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). `plain`
+also follows what [Anthropic](https://www.anthropic.com/research/components-of-agent-memory)
+publishes about memory for agents, and its
+[knowledge wiki example](https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki).
+Neither is involved in this project.
+
+The other engine is [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian) by
+AgriciDaniel, included unmodified under the MIT license. `plain` uses none of its code. If that
+engine is useful to you, give its project a star too. wikianywhere is also under the [MIT license](LICENSE). It
+is an independent project, not affiliated with or endorsed by Andrej Karpathy, claude-obsidian,
+Obsidian or Anthropic. Claude and Obsidian are trademarks of their owners. See [NOTICE](NOTICE).

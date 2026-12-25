@@ -15,7 +15,7 @@ from wikianywhere.engines.base import API, Engine
 GROUP = "wikianywhere.engines"
 SETTING = "WIKIANYWHERE_ENGINE"
 CLAUDE_OBSIDIAN = "claude-obsidian"
-DEFAULT = CLAUDE_OBSIDIAN
+DEFAULT = "plain"
 _MARKER = ".claude-obsidian.json"
 
 

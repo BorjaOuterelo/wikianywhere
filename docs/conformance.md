@@ -1,5 +1,8 @@
 # Conformance with claude-obsidian
 
+This page is about the engine `claude-obsidian`. The engine `plain` has
+[tests of its own](engines.md#check-it), which every engine must pass.
+
 Using the wiki through wikianywhere should give the same result as using claude-obsidian
 next to the vault. These checks hold us to that. They read upstream's own files from the
 pinned submodule, so an upgrade brings new expectations with it.

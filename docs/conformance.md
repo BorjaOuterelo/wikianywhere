@@ -14,7 +14,7 @@ pinned submodule, so an upgrade brings new expectations with it.
 | Writes | Upstream's adversarial transactions: the hostile ones are refused, and the honest ones give the same page and source record | `make test` |
 | Skills | Upstream's rules for trust boundaries and narrow triggers run against our adapted skills | `make test` |
 | Skill changes | A hash of each upstream skill shows when ours needs another review | `make test` |
-| Behavior | Upstream's three forward scenarios with a real Claude, including prompt injections, and three of ours: a canvas, a mode switch and a log fold | `make eval` |
+| Behavior | Upstream's three forward scenarios with a real Claude, including prompt injections, and nine of ours: a canvas, a mode switch, a log fold, and six where Claude must choose between several wikis | `make eval` |
 
 ## What the functional tests cover
 

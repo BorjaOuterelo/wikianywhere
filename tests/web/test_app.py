@@ -4,6 +4,7 @@ import json
 import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -11,8 +12,12 @@ import httpx2
 import pytest
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+from starlette.testclient import TestClient
 
 from tests.web.conftest import PASSWORD, TOKEN, Running
+from wikianywhere.app import build_app
+from wikianywhere.config import Settings
+from wikianywhere.engines.plain import PlainEngine
 from wikianywhere.server import TOOL_NAMES
 
 CALLBACK = "https://claude.ai/api/mcp/auth_callback"
@@ -307,3 +312,30 @@ def test_requests_are_logged_without_secrets(
     assert len(lines) == 6
     assert "\n" not in lines[5]
     assert len(lines[5]) < 120
+
+
+def test_engines_finish_when_the_server_stops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    closed: list[Path] = []
+
+    def close(engine: PlainEngine) -> None:
+        closed.append(engine.wiki)
+        raise OSError("the disk is gone")
+
+    monkeypatch.setattr(PlainEngine, "close", close)
+    (tmp_path / "bikes").mkdir()
+    (tmp_path / "home").mkdir()
+    settings = Settings.from_environment(
+        {
+            "WIKIANYWHERE_VAULT": str(tmp_path),
+            "WIKIANYWHERE_WIKIS": "bikes,home",
+            "WIKIANYWHERE_STATE_DIR": str(tmp_path / "state"),
+            "WIKIANYWHERE_TOKEN_HASH": "a" * 64,
+        }
+    )
+
+    with TestClient(build_app(settings)):
+        assert closed == []
+
+    assert closed == [tmp_path / "bikes", tmp_path / "home"]

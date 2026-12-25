@@ -407,3 +407,48 @@ def test_equal_contents_are_stored_once(wiki: Path, tmp_path: Path) -> None:
     [record] = (tmp_path / "state").glob("history/*.json")
     assert record.stat().st_size < 1.5 * len(data)
     assert json.loads(record.read_text().splitlines()[1])["title"] == "A title"
+
+
+def test_closing_settles_what_was_just_written(wiki: Path, tmp_path: Path) -> None:
+    journal = Journal(wiki, tmp_path / "state")
+    before = files(wiki)
+    write(journal)
+    journal.settle_soon()
+
+    journal.close()
+    for path, data in before.items():  # The owner takes everything back by hand.
+        (wiki / path).write_bytes(data)
+    now = files(wiki)
+
+    assert Journal(wiki, tmp_path / "state").recover() == []
+    assert files(wiki) == now
+
+
+@pytest.mark.parametrize("became", ["folder", "link"])
+def test_a_page_that_became_something_else_is_left_alone(
+    wiki: Path, tmp_path: Path, became: str
+) -> None:
+    state = tmp_path / "state"
+    journal = Journal(wiki, state)
+    journal.write("one", "One", lambda: [Step("wiki/new.md", None, b"new")])
+    (wiki / "wiki/new.md").unlink()
+    if became == "folder":
+        (wiki / "wiki/new.md").mkdir()
+    else:
+        (wiki / "wiki/new.md").symlink_to("elsewhere")
+
+    again = Journal(wiki, state)
+
+    assert again.recover() == ["wiki/new.md"]
+    again.write("two", "Two", lambda: [Step("wiki/other.md", None, b"other")])
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may open everything")
+def test_a_page_that_cant_be_opened_is_named(wiki: Path, tmp_path: Path) -> None:
+    Journal(wiki, tmp_path / "state").write(
+        "one", "One", lambda: [Step("wiki/new.md", None, b"new")]
+    )
+    (wiki / "wiki/new.md").chmod(0o000)
+
+    with pytest.raises(EngineError, match=r"wiki/new\.md"):
+        Journal(wiki, tmp_path / "state").recover()

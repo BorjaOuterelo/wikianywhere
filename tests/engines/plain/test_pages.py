@@ -1,10 +1,11 @@
 """Read what Obsidian and Claude write in a page."""
 
+import time
 import unicodedata
 
 import pytest
 
-from wikianywhere.engines.plain.pages import Links, Paths, parse
+from wikianywhere.engines.plain.pages import Links, Paths, links_in, parse
 
 PAGE = """\
 ---
@@ -150,3 +151,46 @@ def test_a_page_that_moves_keeps_its_own_links() -> None:
 def test_a_link_is_kept_if_another_page_takes_over_its_name() -> None:
     """`[[Shops]]` means wiki/Shops.md. After the move, the bare name would mean the old one."""
     assert moved("[[Shops]]", "wiki/Shops.md", "wiki/a/b/c/Shops.md") == "[[wiki/a/b/c/Shops]]"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "`a` [[b]]\n" * 40_000,
+        "# " + " " * 200_000 + "x",
+        "# x" + " " * 200_000 + "y",
+        "`" * 200_000 + " [[b]]",
+        " ".join("`" * n for n in range(1, 900)) + " [[b]]",
+        "```\nx\n```\n# h\n" * 20_000,
+    ],
+    ids=["spans", "spaces", "gap", "ticks", "unclosed", "fences"],
+)
+def test_no_page_takes_long_to_read(text: str) -> None:
+    start = time.perf_counter()
+
+    parse("raw/large.md", text)
+
+    assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize(
+    ("line", "links"),
+    [
+        ("`[[a]]` [[b]]", ["b"]),
+        ("``[[a]] ` [[b]]`` [[c]]", ["c"]),
+        ("` [[a]] `` [[b]]", ["a", "b"]),
+        ("`` ` `` [[a]] `x`", ["a"]),
+    ],
+)
+def test_code_ends_with_as_many_marks_as_it_began(line: str, links: list[str]) -> None:
+    assert links_in(line) == links
+
+
+def test_a_new_page_goes_into_the_folder_as_the_disk_spells_it() -> None:
+    folder = unicodedata.normalize("NFD", "wiki/Cámara")
+
+    paths = Paths([f"{folder}/sub/Uno.md"])
+
+    assert paths.actual("wiki/Cámara/Dos.md") == f"{folder}/Dos.md"
+    assert paths.actual("wiki/Cámara/new/Dos.md") == f"{folder}/new/Dos.md"
+    assert paths.actual("wiki/Other/Dos.md") == "wiki/Other/Dos.md"

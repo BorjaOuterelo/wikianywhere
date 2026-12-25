@@ -239,6 +239,9 @@ class Engine(ABC):
         """Get ready, in a thread of its own. Called once, when the server starts."""
         return
 
+    def close(self) -> None:  # noqa: B027 - optional
+        """Finish what still waits. Called when the server stops, which must not take long."""
+
 
 def new_change_id(title: str, now: datetime | None = None) -> str:
     """Name a change so that people can read it, such as `2026-12-25-brake-pads-k3f9`."""

@@ -1,5 +1,6 @@
 """Search finds what is there now, and survives whatever is in the files."""
 
+import os
 import sqlite3
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -233,3 +234,44 @@ def test_pages_are_described_without_reading_them_again(wiki: Path, index: Searc
     )
     assert page.size == (wiki / "wiki/Tea.md").stat().st_size
     assert index.files() == {"wiki/Tea.md": page.size}
+
+
+def test_a_name_that_isnt_utf8_is_skipped_and_reported(wiki: Path, index: SearchIndex) -> None:
+    put(wiki, "wiki/Tea.md", "Green tea.")
+    (wiki / "raw" / os.fsdecode(b"a\xf1o.pdf")).write_bytes(b"old zip")
+
+    assert found(index, "tea") == ["wiki/Tea.md"]
+    assert index.skipped() == {"raw/a\ufffdo.pdf": "its name is not UTF-8: rename it"}
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may open everything")
+@pytest.mark.parametrize("mode", [0o000, 0o400])
+def test_a_folder_that_cant_be_opened_is_skipped_and_reported(
+    wiki: Path, index: SearchIndex, mode: int
+) -> None:
+    put(wiki, "wiki/Tea.md", "Green tea.")
+    put(wiki, "raw/private/a.md", "Secret tea.")
+    (wiki / "raw/private").chmod(mode)
+    try:
+        assert found(index, "tea") == ["wiki/Tea.md"]
+        assert index.skipped() == {"raw/private": "the server may not open this folder"}
+    finally:
+        (wiki / "raw/private").chmod(0o700)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may open everything")
+def test_pages_that_cant_be_opened_at_all_are_an_error(wiki: Path, index: SearchIndex) -> None:
+    (wiki / "wiki").chmod(0o000)
+    try:
+        with pytest.raises(EngineError, match="the server may not open the folder wiki"):
+            index.search("tea", 5)
+    finally:
+        (wiki / "wiki").chmod(0o700)
+
+
+def test_folders_of_the_nas_itself_dont_count(wiki: Path, index: SearchIndex) -> None:
+    put(wiki, "raw/@eaDir/photo.jpg/SYNO", "tea")
+    put(wiki, "raw/#recycle/old.md", "tea")
+
+    assert index.files() == {}
+    assert index.skipped() == {}

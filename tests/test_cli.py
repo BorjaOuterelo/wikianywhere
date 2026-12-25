@@ -228,3 +228,13 @@ def test_doctor_checks_every_wiki(
     output = capsys.readouterr().out
     assert "ok   bikes: wiki" in output
     assert "FAIL finances: wiki" in output
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may write everywhere")
+def test_init_explains_a_folder_that_it_cant_write(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    (tmp_path / "vault").mkdir(mode=0o500)
+
+    assert main(["init"]) == 1
+    assert "can't write in" in capsys.readouterr().err

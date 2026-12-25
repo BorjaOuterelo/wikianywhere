@@ -43,6 +43,7 @@ from wikianywhere.engines.plain.pages import Page, Paths, parse
 from wikianywhere.vault import Vault, VaultPathError
 
 RECENT = 10
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _DEFAULT_RULES = Path(__file__).with_name("rules.md")
 
 logger = logging.getLogger("wikianywhere.plain")
@@ -120,6 +121,7 @@ class PlainEngine(Engine):
                 Finding("sync-conflict", path, "the same page was edited in two places")
                 for path in self._index.conflicts()
             ),
+            *(Finding("unreadable", path, why) for path, why in self._index.skipped().items()),
             *find_problems(readable, files),
         ]
 
@@ -179,6 +181,11 @@ class PlainEngine(Engine):
             self._index.refresh()
         except EngineError as error:
             logger.warning("%s", error)
+
+    def close(self) -> None:
+        """Let the disk confirm the last changes, so that the next start has nothing to finish."""
+        self._journal.close()
+        self._index.close()
 
     def _steps(self, work: _Work) -> Sequence[Step]:
         """Complete a change with the index and the log as they are now."""
@@ -254,6 +261,8 @@ def _decoded(path: str, data: bytes | None) -> str:
 
 
 def _latest(log: str) -> str:
-    entries = re.split(r"(?m)^(?=## )", log)
-    # The log grows at the end. A chat reads the newest first, in case the rest is cut.
-    return "\n\n".join(entry.strip() for entry in reversed(entries[1:][-RECENT:]))
+    entries = re.split(r"(?m)^(?=## )", log)[1:]
+    # Our log grows at the end. One that began elsewhere may start with the newest, so the dates
+    # decide. A chat reads the newest first, in case the rest is cut.
+    entries.sort(key=lambda entry: found[0] if (found := _DATE.search(entry[:40])) else "")
+    return "\n\n".join(entry.strip() for entry in reversed(entries[-RECENT:]))

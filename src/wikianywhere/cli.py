@@ -3,6 +3,7 @@
 import argparse
 import getpass
 import logging
+import os
 import secrets
 import sys
 from collections.abc import Callable, Sequence
@@ -12,7 +13,7 @@ from functools import partial
 import uvicorn
 
 from wikianywhere import __version__
-from wikianywhere.app import build_app, open_wikis
+from wikianywhere.app import build_app, close_wikis, open_wikis
 from wikianywhere.auth.passwords import hash_password
 from wikianywhere.auth.store import AuthStore, hash_token
 from wikianywhere.config import ConfigError, Settings
@@ -80,7 +81,11 @@ def _serve() -> int:
 def _stdio() -> int:
     settings = Settings.from_environment()
     _check_ready(settings)
-    build_server(*open_wikis(settings)).run("stdio")
+    wikis = open_wikis(settings)
+    try:
+        build_server(*wikis).run("stdio")
+    finally:
+        close_wikis(wikis)
     return 0
 
 
@@ -91,7 +96,13 @@ def _init() -> int:
         settings.vault.mkdir(exist_ok=True)
     for wiki in open_wikis(settings):
         path = wiki.engine.wiki
-        if wiki.engine.create():
+        try:
+            created = wiki.engine.create()
+        except PermissionError as error:
+            raise CommandError(
+                f"can't write in {path}. Give this user write access: ID {os.geteuid()}"
+            ) from error
+        if created:
             print(f"The wiki is ready in {path}")
         else:
             print(f"{path} is already a wiki; nothing changed")

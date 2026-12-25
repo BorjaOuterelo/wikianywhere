@@ -55,6 +55,10 @@ class _Record:
     steps: list[Step]
 
 
+class _NotAFileError(EngineError):
+    """A folder or a link is where a file should be."""
+
+
 class Journal:
     """The changes of one wiki."""
 
@@ -130,6 +134,15 @@ class Journal:
             self._timer = threading.Timer(SETTLE_DELAY_SECONDS, self._settle_in_background)
             self._timer.daemon = True
             self._timer.start()
+
+    def close(self) -> None:
+        """Settle now, because the server stops."""
+        with self._lock:
+            if self._timer:
+                self._timer.cancel()
+                self._timer = None
+        if self._written:
+            self._settle_in_background()
 
     def _settle_in_background(self) -> None:
         try:
@@ -261,7 +274,11 @@ class Journal:
         edited: list[str] = []
         steps: list[Step] = []
         for path, after in wanted.items():
-            now = self._read(path)
+            try:
+                now = self._read(path)
+            except _NotAFileError:
+                edited.append(path)
+                continue
             if now == after:
                 continue
             # After a power cut, a new file can be there without its contents.
@@ -273,7 +290,7 @@ class Journal:
                 with suppress(FileNotFoundError), self._folder(folders) as folder:
                     _remove_draft(folder, name)
         self._swap(steps)
-        self._sync([Step(path, None, after) for path, after in wanted.items()])
+        self._sync([Step(path, None, wanted[path]) for path in wanted.keys() - {*edited}])
         for record in records:
             self._mark_done(record.change_id)
         logger.info("Finished %d interrupted change(s)", len(records))
@@ -335,10 +352,14 @@ class Journal:
                 descriptor = os.open(name, _READ, dir_fd=folder)
                 with os.fdopen(descriptor, "rb") as file:
                     if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-                        raise EngineError(f"{path} is not a regular file")
+                        raise _NotAFileError(f"{path} is not a regular file")
                     return file.read()
         except FileNotFoundError:
             return None
+        except OSError as error:
+            if error.errno in {errno.EISDIR, errno.ENOTDIR, errno.ELOOP}:
+                raise _NotAFileError(f"{path} is not a regular file") from error
+            raise EngineError(f"{path} can't be opened: {error.strerror}") from error
 
     def _swap(self, steps: Sequence[Step]) -> None:
         """Put the new contents in place. New files come first, so nothing is ever missing."""

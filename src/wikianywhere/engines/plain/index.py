@@ -18,7 +18,7 @@ from pathlib import Path
 from wikianywhere.engines.base import EngineError, Found, Passage
 from wikianywhere.engines.plain.draft import INDEX, LOG, RAW, RULES, WIKI
 from wikianywhere.engines.plain.pages import Page, name_of, parse
-from wikianywhere.vault import Vault, VaultPathError
+from wikianywhere.vault import SYSTEM_FOLDERS, Vault, VaultPathError, is_text
 
 FORMAT = 1
 MAX_PASSAGE = 1500
@@ -68,6 +68,7 @@ class SearchIndex:
         self._lock = threading.RLock()
         self._connection: sqlite3.Connection | None = None
         self._conflicts: list[str] = []
+        self._skipped: dict[str, str] = {}
 
     def search(self, query: str, limit: int) -> Found:
         """Return the best passages of pages, and of up to three sources."""
@@ -122,6 +123,11 @@ class SearchIndex:
         """Return the copies that Syncthing made of files that changed in two places."""
         with self._current():
             return list(self._conflicts)
+
+    def skipped(self) -> dict[str, str]:
+        """Return the files and folders that can't be used, and why."""
+        with self._current():
+            return dict(self._skipped)
 
     def close(self) -> None:
         """Let go of the database."""
@@ -204,29 +210,46 @@ class SearchIndex:
     def _scan(self) -> dict[str, tuple[int, int]]:
         """Return the time and size of every file. Hidden files and links don't count."""
         files: dict[str, tuple[int, int]] = {}
-        conflicts: list[str] = []
+        self._conflicts, self._skipped = [], {}
         waiting = ["wiki", "raw"]
         while waiting:
             folder = waiting.pop()
             try:
-                entries = list(os.scandir(self._wiki / folder))
+                found, folders = self._look(folder)
             except (FileNotFoundError, NotADirectoryError):
                 continue
-            for entry in entries:
-                path = f"{folder}/{entry.name}"
-                if entry.name.startswith("."):
-                    continue
-                if entry.is_dir(follow_symlinks=False):
-                    waiting.append(path)
-                elif entry.is_file(follow_symlinks=False):
-                    if _CONFLICT.search(entry.name):
-                        conflicts.append(path)
-                        continue
-                    with suppress(FileNotFoundError):
-                        status = entry.stat(follow_symlinks=False)
-                        files[path] = (status.st_mtime_ns, status.st_size)
-        self._conflicts = sorted(conflicts)
+            except PermissionError as error:
+                if "/" not in folder:
+                    raise EngineError(f"the server may not open the folder {folder}") from error
+                self._skipped[folder] = "the server may not open this folder"
+                continue
+            files |= found
+            waiting += folders
+        self._conflicts.sort()
         return files
+
+    def _look(self, folder: str) -> tuple[dict[str, tuple[int, int]], list[str]]:
+        """Return the files in one folder, and the folders."""
+        files: dict[str, tuple[int, int]] = {}
+        folders: list[str] = []
+        for entry in list(os.scandir(self._wiki / folder)):
+            path = f"{folder}/{entry.name}"
+            if entry.name.startswith("."):
+                continue
+            if not is_text(entry.name):
+                shown = os.fsencode(path).decode("utf-8", "replace")
+                self._skipped[shown] = "its name is not UTF-8: rename it"
+            elif entry.is_dir(follow_symlinks=False):
+                if entry.name not in SYSTEM_FOLDERS:
+                    folders.append(path)
+            elif entry.is_file(follow_symlinks=False):
+                if _CONFLICT.search(entry.name):
+                    self._conflicts.append(path)
+                    continue
+                with suppress(FileNotFoundError):
+                    status = entry.stat(follow_symlinks=False)
+                    files[path] = (status.st_mtime_ns, status.st_size)
+        return files, folders
 
     @staticmethod
     def _forget(database: sqlite3.Connection, path: str) -> None:

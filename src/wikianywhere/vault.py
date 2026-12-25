@@ -13,6 +13,9 @@ DEFAULT_FOLDERS = ("wiki", "inbox", ".raw")
 DEFAULT_MAX_BYTES = 1024 * 1024
 DEFAULT_LIST_LIMIT = 200
 
+SYSTEM_FOLDERS = frozenset({"@eaDir", "#recycle"})
+"""What a Synology NAS adds to every shared folder: previews and deleted files."""
+
 _DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 _FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
 
@@ -134,8 +137,12 @@ class Vault:
     def _walk(self, folder: str) -> list[Entry]:
         entries: list[Entry] = []
         for directory, folders, names in os.walk(self.root / folder, followlinks=False):
-            folders[:] = [name for name in folders if not name.startswith(".")]
-            for name in names:
+            folders[:] = [
+                name
+                for name in folders
+                if not name.startswith(".") and name not in SYSTEM_FOLDERS and is_text(name)
+            ]
+            for name in filter(is_text, names):
                 file = Path(directory, name)
                 try:
                     status = file.lstat()
@@ -152,6 +159,15 @@ class Vault:
                     )
                 )
         return entries
+
+
+def is_text(name: str) -> bool:
+    """Tell if a name is UTF-8. Names from old zip files may not be, and can't be sent."""
+    try:
+        name.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def _other_spelling(name: str, directory: int) -> str:

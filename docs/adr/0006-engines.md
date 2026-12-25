@@ -22,7 +22,8 @@ only it has as extra tools.
 
 ## Consequences
 
-- An engine can't write without a preview, and can't leave its folders: the server checks both.
+- Only a previewed plan is applied, and the server refuses one that names a file outside the
+  folders of the engine.
 - An engine is code with access to everything the server has. We can explain that, not prevent it.
 - The old tool names stopped working. The skills come with the server, so they changed together.
 - A change of the interface is a breaking change, with a new number in `api`.

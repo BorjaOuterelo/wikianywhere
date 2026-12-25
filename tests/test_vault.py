@@ -154,3 +154,13 @@ def test_accents_match_in_both_unicode_forms(tmp_path: Path) -> None:
     assert Vault(tmp_path).read("wiki/Fotografía/Cámara.md").text == "x"
     with pytest.raises(FileNotFoundError):
         Vault(tmp_path).read("wiki/Fotografía/Lente.md")
+
+
+def test_a_name_that_isnt_utf8_isnt_listed(tmp_path: Path) -> None:
+    (tmp_path / "wiki").mkdir()
+    (tmp_path / "wiki" / os.fsdecode(b"a\xf1o.md")).write_text("old zip")
+    (tmp_path / "wiki/ok.md").write_text("ok")
+
+    listing = Vault(tmp_path, folders=("wiki",)).list_files("wiki")
+
+    assert [entry.path for entry in listing.entries] == ["wiki/ok.md"]

@@ -1,5 +1,6 @@
 """The whole engine: what a change leaves behind, and how it is taken back."""
 
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -266,3 +267,22 @@ def test_an_interrupted_change_is_finished_at_the_start(
     PlainEngine(engine.wiki, engine.state).warm()
 
     assert "Text." in read(engine, "wiki/A.md")
+
+
+def test_what_is_skipped_is_a_finding(engine: PlainEngine) -> None:
+    (engine.wiki / "raw" / os.fsdecode(b"a\xf1o.pdf")).write_bytes(b"old zip")
+
+    [finding] = [finding for finding in engine.check() if finding.kind == "unreadable"]
+
+    assert finding.path == "raw/a\ufffdo.pdf"
+
+
+def test_the_latest_entries_come_first_in_a_log_from_elsewhere(engine: PlainEngine) -> None:
+    days = [f"## [2026-12-{day:02}] save | Day {day}\n" for day in range(20, 0, -1)]
+    (engine.wiki / "wiki/log.md").write_text("# Log\n\n" + "\n".join(days))
+    do(engine, "Now", files=[page("wiki/New.md")])
+
+    recent = engine.open().recent
+
+    assert recent.index("Now") < recent.index("Day 20") < recent.index("Day 19")
+    assert "Day 1\n" not in recent

@@ -10,7 +10,7 @@ from pathlib import Path
 from string import Template
 
 HERE = Path(__file__).parent
-LOGOS = {"markdown": (208, 128), "obsidian": (512, 512)}  # their own sizes
+LOGOS = {"markdown": (208, 128), "obsidian": (512, 512), "ours": (200, 200)}  # their own sizes
 WIDTH = 1200
 FONT = "system-ui, -apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
 
@@ -159,6 +159,7 @@ def connect() -> tuple[int, str]:
         text(686, 140, "wikianywhere", 18, weight="700"),
         text(686, 174, "MCP tools + skills,", 16, "soft"),
         text(686, 196, "search, sign-in", 16, "soft"),
+        logo("ours", 667, 209, 38),
         arrow("M772 178H794"),
         box(802, 98, 160, 160, "peach"),
         text(882, 140, "Wiki engine", 18, weight="700"),
@@ -250,6 +251,7 @@ def draw(name: str, theme: str) -> str:
     body = Template(body).substitute(
         markdown=(HERE / f"logos/markdown-{theme}.svg").read_text("utf-8").strip(),
         obsidian=(HERE / "logos/obsidian.svg").read_text("utf-8").strip(),
+        ours=icon().strip().replace(' width="1024" height="1024"', ""),
     )
     colors = dict(zip(NAMES, THEMES[theme].split(), strict=True))
     style = "".join(

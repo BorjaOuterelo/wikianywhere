@@ -39,7 +39,7 @@ class _Model(BaseModel):
 
 
 class Move(_Model):
-    """A new place or name. Links to a page are corrected everywhere."""
+    """A new place or name. Links are corrected afterwards, so edits use the text as you read it."""
 
     path: str
     to: str
@@ -117,12 +117,13 @@ class _Drafting:
     def run(self) -> Draft:
         for move in self._change.moves:
             self._move(move)
-        if self._draft.moved:
-            self._correct_links()
         for file in self._change.files:
             self._write(file)
         for delete in self._change.deletes:
             self._delete(delete)
+        # Only now: files and deletes speak of the text that Claude read.
+        if self._draft.moved:
+            self._correct_links()
         if self._change.kind == "rules":
             self._check_rules()
         else:
@@ -150,16 +151,28 @@ class _Drafting:
     def _correct_links(self) -> None:
         moved = self._draft.moved
         links = Links(self._paths, Paths(self._files_after()), moved)
-        for path, page in self._pages.items():
-            # The index and the log are the server's work, when the change is made.
-            if path in {INDEX, LOG}:
+        origin = {new: old for old, new in moved.items()}
+        # The server writes the index and the log itself, when the change is made.
+        written = {origin.get(path, path) for path in self._draft.after if path.endswith(".md")}
+        for path in sorted({*self._pages, *written} - {INDEX, LOG}):
+            page = self._pages.get(path)
+            leads = {self._paths.find(link, path) for link in page.links} if page else set()
+            if path == RULES:
+                self._draft.warnings += [
+                    f"{RULES} links to {old}, which moves: correct it in a change of kind rules"
+                    for old in sorted(moved.keys() & leads)
+                ]
                 continue
-            if path in moved or any(self._paths.find(link, path) in moved for link in page.links):
-                now = moved.get(path, path)
-                text = self._text(now, self._load(now))
-                corrected = links.corrected(text, path, now)
-                if corrected != text:
-                    self._put(now, corrected.encode())
+            now = moved.get(path, path)
+            if now not in self._draft.after and not moved.keys() & leads:
+                continue
+            data = self._load(now)
+            if data is None or not now.startswith(WIKI):
+                continue
+            text = self._text(now, data)
+            corrected = links.corrected(text, path, now)
+            if corrected != text:
+                self._put(now, corrected.encode())
 
     def _write(self, file: FileChange) -> None:
         path = self._path(file.path)
@@ -172,6 +185,8 @@ class _Drafting:
             raise EngineError(f"{LOG} is written by the server: use title and note")
         if path == INDEX and self._change.kind != "tidy":
             raise EngineError(f"the server adds the lines in {INDEX}. To arrange it, use kind tidy")
+        if (new := self._draft.moved.get(path)) and (file.edits or file.expected_sha256):
+            raise EngineError(f"{path} moves to {new}: give its changes under that name")
         data = self._load(path)
         if data is not None and path.startswith(RAW):
             raise EngineError(f"{path} exists, and sources never change: use a new name")

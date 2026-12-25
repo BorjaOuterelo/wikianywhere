@@ -2,7 +2,7 @@
 
 import logging
 import threading
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager, closing
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -80,11 +80,23 @@ def build_app(settings: Settings) -> Starlette:
         for wiki in wikis:
             threading.Thread(target=wiki.engine.warm, daemon=True).start()
         with closing(store):
-            async with serve(running) as state:
-                yield state
+            try:
+                async with serve(running) as state:
+                    yield state
+            finally:
+                close_wikis(wikis)
 
     app.router.lifespan_context = lifespan
     return app
+
+
+def close_wikis(wikis: Sequence[Wiki]) -> None:
+    """Let every engine finish. One that fails must not stop the others."""
+    for wiki in wikis:
+        try:
+            wiki.engine.close()
+        except Exception:
+            requests.exception("The engine of %s did not close", wiki.engine.wiki)
 
 
 def open_wikis(settings: Settings) -> list[Wiki]:

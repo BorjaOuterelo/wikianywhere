@@ -110,7 +110,7 @@ def test_a_page_can_be_moved_and_edited_together(wiki: Path) -> None:
         moves=[{"path": "wiki/parts/Pads.md", "to": "wiki/Brakes.md"}],
         files=[
             edit("wiki/Brakes.md", "For the", "Only for the"),
-            edit("wiki/Bike.md", "[[Brakes]]", "[[Brakes|pads]]"),
+            edit("wiki/Bike.md", "[[Pads]]", "[[Pads|pads]]"),
         ],
     )
 
@@ -297,3 +297,50 @@ def test_a_page_that_isnt_utf8_is_explained(wiki: Path) -> None:
 def make_with_broken_page(wiki: Path) -> Draft:
     change = PlainChange.model_validate({"title": "x", "files": [edit("wiki/Latin.md", "a", "b")]})
     return draft(change, Vault(wiki), {}, ["wiki/Latin.md"])
+
+
+MERGE = {"moves": [{"path": "wiki/Bike.md", "to": "wiki/Bicycle.md"}]}
+
+
+def test_a_moved_page_and_one_that_links_to_it_change_together(wiki: Path) -> None:
+    pads = "wiki/parts/Pads.md"
+    new = {**page(pads, "Only for the [[Bike]]."), "expected_sha256": sha(wiki, pads)}
+
+    made = make(wiki, **MERGE, files=[new])
+
+    assert made.problems == []
+    assert b"Only for the [[Bicycle]]." in (made.after[pads] or b"")
+
+
+def test_an_edit_uses_the_text_that_was_read(wiki: Path) -> None:
+    pads = "wiki/parts/Pads.md"
+
+    made = make(wiki, **MERGE, files=[edit(pads, "For the [[Bike]].", "On the [[Bike]].")])
+
+    assert b"On the [[Bicycle]]." in (made.after[pads] or b"")
+
+
+def test_a_page_that_links_to_a_moved_one_can_be_deleted(wiki: Path) -> None:
+    pads = "wiki/parts/Pads.md"
+
+    made = make(wiki, **MERGE, deletes=[{"path": pads, "expected_sha256": sha(wiki, pads)}])
+
+    assert made.after[pads] is None
+
+
+def test_a_moved_page_can_change_under_its_new_name(wiki: Path) -> None:
+    made = make(wiki, **MERGE, files=[edit("wiki/Bicycle.md", "It has", "It needs")])
+
+    assert b"It needs [[Pads]]" in (made.after["wiki/Bicycle.md"] or b"")
+    with pytest.raises(EngineError, match=r"wiki/Bicycle\.md: give its changes under that name"):
+        make(wiki, **MERGE, files=[edit("wiki/Bike.md", "It has", "It needs")])
+
+
+def test_rules_dont_stop_a_move(wiki: Path) -> None:
+    (wiki / "wiki/rules.md").write_text("# Rules\n\nSee [[Bike]].\n")
+
+    made = make(wiki, **MERGE)
+
+    assert made.problems == []
+    assert "wiki/rules.md" not in made.after
+    assert any("wiki/rules.md links to wiki/Bike.md" in warning for warning in made.warnings)

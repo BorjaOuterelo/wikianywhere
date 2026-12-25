@@ -57,7 +57,8 @@ You can also add:
 - `undo(change_id)`, which plans the opposite of an earlier change. The tool `undo_change` appears
   only if you write it;
 - `tools()`, for extra tools. They read, or return a `Plan`;
-- `warm()`, to prepare something when the server starts;
+- `warm()` and `close()`, to prepare something when the server starts and to finish it when it
+  stops;
 - `change`, a model that extends `Change` with fields of your own;
 - `skills`, a folder of your own skills. Without it, Claude gets our general ones, which use only
   the general tools.
@@ -67,7 +68,7 @@ belongs to your engine alone. The methods and types are explained in
 [`base.py`](../src/wikianywhere/engines/base.py).
 
 Whatever an engine does, only `apply_change` writes, and only after a preview. The server refuses a
-plan that touches a folder outside `writable`.
+plan that names a file outside `writable`. It can't see what the code of an engine really does.
 
 ## Announce it
 

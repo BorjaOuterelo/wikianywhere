@@ -49,6 +49,7 @@ problems.
   [threat model](docs/threat-model.md).
 - Write for a reader who isn't a native English speaker: short sentences and plain words.
 - Code written with AI help is welcome. You are responsible for it, so read it first.
+  Agents follow [AGENTS.md](AGENTS.md).
 
 wikianywhere stays small on purpose. New tools need a strong reason, because every tool costs
 context in every chat.

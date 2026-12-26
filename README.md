@@ -23,6 +23,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8839ef" alt="MIT license"></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-1e66f5" alt="MCP server"></a>
   <a href="https://modelcontextprotocol.io/extensions/skills/overview"><img src="https://img.shields.io/badge/MCP-Skills_extension-179299" alt="MCP Skills extension"></a>
+  <a href="https://glama.ai/mcp/servers/BorjaOuterelo/wikianywhere"><img src="https://glama.ai/mcp/servers/BorjaOuterelo/wikianywhere/badges/score.svg" alt="wikianywhere on Glama"></a>
 </p>
 
 Give Claude an article on your phone, and find it linked into your notes on your laptop.
@@ -154,14 +155,45 @@ uv run wikianywhere init
 claude mcp add wiki --env WIKIANYWHERE_VAULT="$WIKIANYWHERE_VAULT" -- "$PWD/.venv/bin/wikianywhere" stdio
 ```
 
-### Claude Code plugin
+### Claude plugin
 
-The plugin adds a skill that finds out why your server doesn't answer, and helps you plan one. It
-installs nothing:
+The plugin is in [Claude's directory](https://claude.ai/directory): search for "wikianywhere". It adds
+a skill that finds out why your server doesn't answer, and helps you plan one. It installs nothing.
+In Claude Code you can also add it from this repository:
 
 ```
 /plugin install wikianywhere --marketplace BorjaOuterelo/wikianywhere
 ```
+
+## Questions
+
+### How do I use my Obsidian notes from claude.ai or my phone?
+
+claude.ai and the phone app can't open a folder on your computer. They need an MCP server with an
+internet address. wikianywhere is one: run it where the notes are, add its address as a custom
+connector, and sign in.
+
+### Can I run Karpathy's LLM Wiki without leaving my computer on?
+
+Yes. Run wikianywhere on a NAS, a home server or a rented one. There is a complete
+[guide for a Synology NAS](docs/synology.md).
+
+### Do I need Obsidian?
+
+No. The wiki is a folder of Markdown files. Obsidian is a good way to read it and to see
+how pages are linked, but the server never uses it.
+
+### Is it free?
+
+wikianywhere is free and open source. You need a Claude plan that allows custom connectors, and a
+machine that stays on. Claude reads and writes the wiki in your normal chats, so there is no API key
+to pay for.
+
+### Does it work with ChatGPT or other AI apps?
+
+Nobody has tested that yet. MCP is an open standard, so other apps may connect, but everything here
+was made and tested with Claude. [Tell us](https://github.com/BorjaOuterelo/wikianywhere/issues) if you
+try it.
 
 ## Why wikianywhere?
 
@@ -218,6 +250,7 @@ With `plain`, a change can also move or delete pages. No tool deletes a source o
 
 ## Documentation
 
+- [Synology guide](docs/synology.md): an LLM Wiki on your NAS, step by step
 - [Deployment](docs/deployment.md): NAS, tunnels, Obsidian sync, backups, upgrades
 - [Configuration](docs/configuration.md): settings and commands
 - [Threat model](docs/threat-model.md): what is protected, and what isn't

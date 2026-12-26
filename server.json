@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.BorjaOuterelo/wikianywhere",
   "title": "wikianywhere",
-  "description": "Your self-hosted Obsidian LLM wiki, from every device. Search, read and safely edit notes.",
+  "description": "Your LLM wiki in Markdown, self-hosted. Claude reads and edits it from the web, phone and desktop.",
   "version": "0.2.0",
   "websiteUrl": "https://github.com/BorjaOuterelo/wikianywhere#quick-start",
   "repository": {

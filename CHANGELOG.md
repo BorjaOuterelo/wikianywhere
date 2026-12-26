@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.2.0](https://github.com/BorjaOuterelo/wikianywhere/compare/v0.1.0...v0.2.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* `wiki_overview`, `read_notes` and `list_notes` are now `open_wiki`, `read_pages` and `list_pages`, and `apply_change` takes a `change_id`. The server and its skills must be updated together.
+
+### Features
+
+* let anyone add a wiki engine, and add our own ([#10](https://github.com/BorjaOuterelo/wikianywhere/issues/10)) ([6ba5da9](https://github.com/BorjaOuterelo/wikianywhere/commit/6ba5da9a9dd2458b491cb3a074d6d03ada510dab))
+
+
+### Bug Fixes
+
+* **plain:** let several processes open a new search index ([#13](https://github.com/BorjaOuterelo/wikianywhere/issues/13)) ([260f728](https://github.com/BorjaOuterelo/wikianywhere/commit/260f728bd70559acb9ba3f938d9e2ef8b1845a20))
+* **plugin:** keep download commands out of the bundled guide ([#8](https://github.com/BorjaOuterelo/wikianywhere/issues/8)) ([8c26eb6](https://github.com/BorjaOuterelo/wikianywhere/commit/8c26eb60201f2f7e1f27f19602c12ccbe2e3c939))
+* **plugin:** let each user add their own server address ([#6](https://github.com/BorjaOuterelo/wikianywhere/issues/6)) ([e599396](https://github.com/BorjaOuterelo/wikianywhere/commit/e599396ea474713c691b1d9cc45fc2c877b83d00))
+
+
+### Documentation
+
+* add rules for coding agents ([#11](https://github.com/BorjaOuterelo/wikianywhere/issues/11)) ([303013c](https://github.com/BorjaOuterelo/wikianywhere/commit/303013cbf430038de5f9aa47e53bf4bb9a2bc399))
+* **privacy:** say that the plugin stores no address ([#9](https://github.com/BorjaOuterelo/wikianywhere/issues/9)) ([6edd8ed](https://github.com/BorjaOuterelo/wikianywhere/commit/6edd8ed6786d1c776bc694c910f810dfbdf0e86f))
+
 ## 0.1.0 (2026-12-24)
 
 

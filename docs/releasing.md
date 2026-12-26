@@ -23,7 +23,8 @@ Close and reopen the release pull request to start them.
 
 ## Try it before the release
 
-Every merge to `main` that passes the tests publishes the image `edge`. Copy the folder `scripts`
+Every merge to `main` that passes the checks in `ci.yml` publishes the image `edge`. The macOS
+check runs apart, so look at its result too before you release. Copy the folder `scripts`
 to a machine like the ones people use, such as a NAS with hard disks, and run:
 
 ```sh

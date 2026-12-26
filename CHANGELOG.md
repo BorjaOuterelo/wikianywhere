@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/BorjaOuterelo/wikianywhere/compare/v0.2.0...v0.2.1) (2026-12-26)
+
+
+### Documentation
+
+* add a Synology guide and answer common questions ([#16](https://github.com/BorjaOuterelo/wikianywhere/issues/16)) ([a37eddb](https://github.com/BorjaOuterelo/wikianywhere/commit/a37eddbd9540f639d2f320341d5aafc145bb4e17))
+
 ## [0.2.0](https://github.com/BorjaOuterelo/wikianywhere/compare/v0.1.0...v0.2.0) (2026-12-26)
 
 

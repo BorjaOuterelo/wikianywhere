@@ -6,6 +6,7 @@ import sys
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 
@@ -220,6 +221,39 @@ def test_two_searches_and_a_save_at_once(wiki: Path, index: SearchIndex) -> None
     with ThreadPoolExecutor(8) as pool:
         assert set(pool.map(work, range(24))) == {20}
     assert len(index.pages()) == 54
+
+
+def test_several_processes_can_start_with_a_new_wiki(wiki: Path, tmp_path: Path) -> None:
+    """The server and `wikianywhere doctor` may both create the index at the same moment."""
+    put(wiki, "wiki/Tea.md", "A drink.\n")
+    for number in range(30):
+        indexes = [SearchIndex(wiki, tmp_path / f"state {number}") for _ in range(4)]
+        together = Barrier(len(indexes))
+
+        def first_search(index: SearchIndex, together: Barrier = together) -> list[str]:
+            together.wait()
+            return found(index, "drink")
+
+        with ThreadPoolExecutor(len(indexes)) as pool:
+            assert list(pool.map(first_search, indexes)) == [["wiki/Tea.md"]] * len(indexes)
+        for index in indexes:
+            index.close()
+
+
+def test_several_processes_can_read_the_same_new_pages(wiki: Path, tmp_path: Path) -> None:
+    for number in range(150):
+        put(wiki, f"wiki/{number}.md", "A drink.\n" * 20)
+    indexes = [SearchIndex(wiki, tmp_path / "state") for _ in range(4)]
+    together = Barrier(len(indexes))
+
+    def count(index: SearchIndex) -> int:
+        together.wait()
+        return len(index.pages())
+
+    with ThreadPoolExecutor(len(indexes)) as pool:
+        assert list(pool.map(count, indexes)) == [150] * len(indexes)
+    for index in indexes:
+        index.close()
 
 
 def test_pages_are_described_without_reading_them_again(wiki: Path, index: SearchIndex) -> None:

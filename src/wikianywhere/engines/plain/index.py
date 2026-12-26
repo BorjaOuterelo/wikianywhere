@@ -5,6 +5,7 @@ never waits for the disk. Before each use it looks for files whose time or size 
 reads only those.
 """
 
+import fcntl
 import json
 import os
 import re
@@ -162,15 +163,18 @@ class SearchIndex:
         if self._connection:
             return self._connection
         self._state.mkdir(mode=0o700, parents=True, exist_ok=True)
-        try:
-            self._connection = self._connect()
-        except sqlite3.OperationalError:
-            raise
-        except sqlite3.DatabaseError:  # It is damaged, or from another version.
-            for ending in ("", "-wal", "-shm"):
-                with suppress(FileNotFoundError):
-                    self._path.with_name(self._path.name + ending).unlink()
-            self._connection = self._connect()
+        # Another process, such as `wikianywhere doctor`, may start at the same moment.
+        with (self._state / "search.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                self._connection = self._connect()
+            except sqlite3.OperationalError:
+                raise
+            except sqlite3.DatabaseError:  # It is damaged, or from another version.
+                for ending in ("", "-wal", "-shm"):
+                    with suppress(FileNotFoundError):
+                        self._path.with_name(self._path.name + ending).unlink()
+                self._connection = self._connect()
         return self._connection
 
     def _connect(self) -> sqlite3.Connection:
@@ -191,17 +195,17 @@ class SearchIndex:
         return database
 
     def _refresh(self, database: sqlite3.Connection) -> int:
-        now = self._scan()
-        known = {
-            path: (stamp, size)
-            for path, stamp, size in database.execute("SELECT path, stamp, size FROM file")
-        }
-        changed = [path for path in now if known.get(path) != now[path]]
-        gone = known.keys() - now.keys()
-        if not changed and not gone:
+        now, known = self._scan(), _known(database)
+        if now == known:
             return 0
         with database:
-            for path in {*changed, *(gone)} & known.keys():
+            database.execute("BEGIN IMMEDIATE")
+            latest = _known(database)
+            if latest != known:  # Another process was faster.
+                now, known = self._scan(), latest
+            changed = [path for path in now if known.get(path) != now[path]]
+            gone = known.keys() - now.keys()
+            for path in {*changed, *gone} & known.keys():
                 self._forget(database, path)
             for path in changed:
                 self._add(database, path, *now[path])
@@ -304,6 +308,12 @@ def _passage(row: tuple[str, str, str, float]) -> Passage:
 
 def _spaced(text: str) -> str:
     return _CHARACTER.sub(r" \1 ", unicodedata.normalize("NFKC", text))
+
+
+def _known(database: sqlite3.Connection) -> dict[str, tuple[int, int]]:
+    """Return the time and size of every file, as they were when it was read."""
+    rows = database.execute("SELECT path, stamp, size FROM file")
+    return {path: (stamp, size) for path, stamp, size in rows}
 
 
 def _match(query: str) -> str | None:

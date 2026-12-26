@@ -154,10 +154,11 @@ uv run wikianywhere init
 claude mcp add wiki --env WIKIANYWHERE_VAULT="$WIKIANYWHERE_VAULT" -- "$PWD/.venv/bin/wikianywhere" stdio
 ```
 
-### Claude Code plugin
+### Claude plugin
 
-The plugin adds a skill that finds out why your server doesn't answer, and helps you plan one. It
-installs nothing:
+The plugin is in [Claude's directory](https://claude.ai/directory): search for "wikianywhere". It adds
+a skill that finds out why your server doesn't answer, and helps you plan one. It installs nothing.
+In Claude Code you can also add it from this repository:
 
 ```
 /plugin install wikianywhere --marketplace BorjaOuterelo/wikianywhere

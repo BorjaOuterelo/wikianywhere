@@ -4,6 +4,7 @@ import errno
 import json
 import os
 import shutil
+import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -62,13 +63,19 @@ def write(journal: Journal, name: str = "one", steps: list[Step] | None = None) 
 
 
 def count(monkeypatch: pytest.MonkeyPatch, names: tuple[str, ...], stop_at: int = -1) -> list[str]:
-    """Record the calls of `os`, and cut the power at one of them."""
+    """Record the calls of `os`, and cut the power at one of them.
+
+    Another test may have left a change that settles in the background. It doesn't count.
+    """
     made: list[str] = []
+    this_test = threading.get_ident()
 
     def watch(name: str) -> Callable[..., Any]:
         original = getattr(os, name)
 
         def call(*arguments: Any, **options: Any) -> Any:
+            if threading.get_ident() != this_test:
+                return original(*arguments, **options)
             if len(made) == stop_at:
                 raise PowerCutError(name)
             made.append(name)

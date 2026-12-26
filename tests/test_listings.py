@@ -41,6 +41,16 @@ def test_the_image_proves_who_owns_the_registry_entry() -> None:
     assert label[1] == _read("server.json")["name"]
 
 
+def test_the_registry_entry_shows_an_icon_that_exists() -> None:
+    (icon,) = _read("server.json")["icons"]
+    path = icon["src"].removeprefix(
+        "https://raw.githubusercontent.com/BorjaOuterelo/wikianywhere/main/"
+    )
+    width, height = struct.unpack(">II", (ROOT / path).read_bytes()[16:24])
+
+    assert icon["sizes"] == [f"{width}x{height}"]
+
+
 def test_a_release_updates_every_version() -> None:
     files = _read("release-please-config.json")["packages"]["."]["extra-files"]
     updated = {(file["path"], file["jsonpath"]) for file in files}

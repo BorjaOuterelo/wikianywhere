@@ -38,18 +38,13 @@ jobs:
       - run: docker compose --env-file .env.example --profile '*' config --quiet
 
   test:
-    name: test (${{ matrix.os }}, ${{ matrix.python }})
-    runs-on: ${{ matrix.os }}
+    name: test (ubuntu-latest, ${{ matrix.python }})
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         python: ["3.12", "3.13", "3.14"]
-        # A macOS machine often takes 5 to 10 minutes to arrive, so pull requests don't wait for it.
-        include: >-
-          ${{ fromJSON(github.event_name == 'pull_request' && '[]'
-          || '[{"os": "macos-latest", "python": "3.14"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

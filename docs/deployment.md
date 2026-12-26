@@ -4,6 +4,8 @@ Run wikianywhere on a machine that stays on, give it a public HTTPS address, and
 Claude to it. claude.ai connects from Anthropic's servers, so an address that only
 works at home is not enough for the web and phone apps.
 
+On a Synology NAS, the [Synology guide](synology.md) has every step in order.
+
 ## 1. Prepare
 
 You need Docker with Compose v2. On a Synology NAS that is Container Manager, on a

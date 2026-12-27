@@ -183,6 +183,23 @@ Yes. Run wikianywhere on a NAS, a home server or a rented one. There is a comple
 No. The wiki is a folder of Markdown files. Obsidian is a good way to read it and to see
 how pages are linked, but the server never uses it.
 
+### Can I use it with Obsidian's own skills?
+
+Yes, they go well together. [Obsidian's official skills](https://github.com/obsidianmd/obsidian-skills)
+teach Claude to write tables (`.base` files), maps (`.canvas` files) and callouts. wikianywhere saves them
+on your server. For example, connect wikianywhere, add the skills in Claude Code:
+
+```
+/plugin marketplace add obsidianmd/obsidian-skills
+/plugin install obsidian@obsidian-skills
+```
+
+and ask: "Add a page about my bike to my wiki, with a table of all my bikes and a map of how the
+pages are linked."
+
+We tried this with Claude Code and the engine `plain`. The skills that run commands, such as
+`obsidian-cli`, work on a vault on your computer, not on the wiki on your server.
+
 ### Is it free?
 
 wikianywhere is free and open source. You need a Claude plan that allows custom connectors, and a

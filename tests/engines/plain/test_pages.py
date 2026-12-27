@@ -48,6 +48,18 @@ def test_a_page_is_read() -> None:
     assert "summary" not in page.sections[0][1]
 
 
+@pytest.mark.parametrize("text", [PAGE, "---\n---\n\n# Empty\n"], ids=["properties", "empty"])
+def test_a_page_with_windows_line_ends_reads_the_same(text: str) -> None:
+    page = parse("wiki/Brake pads.md", text)
+    windows = parse("wiki/Brake pads.md", text.replace("\n", "\r\n"))
+
+    assert (windows.title, windows.summary) == (page.title, page.summary)
+    assert (windows.aliases, windows.links) == (page.aliases, page.links)
+    assert [(heading, " ".join(body.split())) for heading, body in windows.sections] == [
+        (heading, " ".join(body.split())) for heading, body in page.sections
+    ]
+
+
 @pytest.mark.parametrize(
     ("text", "title"),
     [

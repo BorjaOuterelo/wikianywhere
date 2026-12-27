@@ -266,11 +266,9 @@ def _heading(text: str) -> str:
 
 def _split(text: str) -> tuple[dict[str, list[str]], str]:
     """Separate the properties from the rest. Read only names, plain values and lists."""
-    if not text.startswith("---\n"):
+    if not text.startswith(("---\n", "---\r\n")):
         return {}, text
-    head, end, body = text[4:].partition("\n---")
-    if text.startswith("---\n---"):
-        head, end, body = "", "---", text[7:]
+    head, end, body = text[3:].partition("\n---")
     if not end:
         return {}, text
     properties: dict[str, list[str]] = {}

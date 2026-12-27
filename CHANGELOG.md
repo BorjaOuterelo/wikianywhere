@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.2](https://github.com/BorjaOuterelo/wikianywhere/compare/v0.2.1...v0.2.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* read the properties of pages with Windows line ends ([#19](https://github.com/BorjaOuterelo/wikianywhere/issues/19)) ([56f4236](https://github.com/BorjaOuterelo/wikianywhere/commit/56f4236be84c30bc003dca9305da091d672882f7))
+
+
+### Documentation
+
+* show how to use Obsidian's own skills with the wiki ([#20](https://github.com/BorjaOuterelo/wikianywhere/issues/20)) ([0a304fc](https://github.com/BorjaOuterelo/wikianywhere/commit/0a304fcbe6d57ab1b97032ddcdd28c34050c2355))
+
 ## [0.2.1](https://github.com/BorjaOuterelo/wikianywhere/compare/v0.2.0...v0.2.1) (2026-12-26)
 
 
